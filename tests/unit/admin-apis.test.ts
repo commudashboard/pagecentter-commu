@@ -668,6 +668,33 @@ describe("Admin CRUD & Upload API routes (/api/admin/*)", () => {
     expect(mockStorage.delete).toHaveBeenCalledTimes(1);
   });
 
+  test("POST /api/admin/showcase returns structured 500 with Cache-Control: no-store when storage.upload throws", async () => {
+    mockStorage.upload.mockRejectedValueOnce(new Error("Blob storage unreachable"));
+
+    const form = new FormData();
+    form.set("title", "Upload Error Test");
+    form.set(
+      "file",
+      new File([VALID_PNG_BYTES], "ok.png", { type: "image/png" }),
+    );
+
+    const res = await showcasePost(
+      new Request("http://localhost:3000/api/admin/showcase", {
+        method: "POST",
+        headers: sameOriginHeaders(),
+        body: form,
+      }),
+    );
+
+    expect(res.status).toBe(500);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    const body = (await res.json()) as { error: string };
+    expect(body).toEqual({
+      error: "ไม่สามารถอัปโหลดไฟล์รูปภาพได้ กรุณาลองใหม่อีกครั้ง",
+    });
+    expect(mockPrisma.showcaseItem.create).not.toHaveBeenCalled();
+  });
+
   test("DELETE /api/admin/showcase/[id] deletes storageKey when non-null and skips storage.delete for placeholders", async () => {
     // Seed a built-in placeholder with storageKey: null
     showcaseStore.set("placeholder_1", {

@@ -4,7 +4,11 @@ import { prisma } from "@/lib/db";
 import { adminJson, zodValidationError } from "@/lib/http/admin-api";
 import { MAX_UPLOAD_BYTES, validateImageUpload } from "@/lib/security/upload";
 import { createShowcaseMetaSchema } from "@/lib/security/validation";
-import { getStorageAdapter } from "@/lib/storage";
+import {
+  getStorageAdapter,
+  type StorageAdapter,
+  type StorageUploadResult,
+} from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -63,11 +67,21 @@ export async function POST(request: Request) {
     return adminJson({ error: imageCheck.message }, status);
   }
 
-  const storage = getStorageAdapter();
-  const uploaded = await storage.upload(buffer, {
-    mimeType: imageCheck.mimeType,
-    ext: imageCheck.ext,
-  });
+  let storage: StorageAdapter;
+  let uploaded: StorageUploadResult;
+  try {
+    storage = getStorageAdapter();
+    uploaded = await storage.upload(buffer, {
+      mimeType: imageCheck.mimeType,
+      ext: imageCheck.ext,
+    });
+  } catch (error) {
+    console.error("Failed to upload showcase image:", error);
+    return adminJson(
+      { error: "ไม่สามารถอัปโหลดไฟล์รูปภาพได้ กรุณาลองใหม่อีกครั้ง" },
+      500,
+    );
+  }
 
   try {
     const agg = await prisma.showcaseItem.aggregate({

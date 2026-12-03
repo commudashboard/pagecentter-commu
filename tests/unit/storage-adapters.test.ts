@@ -8,11 +8,16 @@ const { mockPut, mockDel } = vi.hoisted(() => ({
   mockDel: vi.fn(),
 }));
 
-vi.mock("@vercel/blob", () => ({
-  put: mockPut,
-  del: mockDel,
-}));
+vi.mock("@vercel/blob", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@vercel/blob")>();
+  return {
+    ...actual,
+    put: mockPut,
+    del: mockDel,
+  };
+});
 
+import { BlobNotFoundError } from "@vercel/blob";
 import {
   LocalStorageAdapter,
   VercelBlobStorageAdapter,
@@ -118,6 +123,20 @@ describe("storage adapters", () => {
     expect(mockDel).toHaveBeenCalledWith(uploaded.storageKey, {
       token: "vercel_blob_rw_test_token",
     });
+
+    // Real @vercel/blob BlobNotFoundError has name === "Error" and must be ignored cleanly
+    const notFoundErr = new BlobNotFoundError();
+    expect(notFoundErr.name).toBe("Error");
+    mockDel.mockRejectedValueOnce(notFoundErr);
+    await expect(
+      adapter.delete("https://store123.public.blob.vercel-storage.com/missing.webp"),
+    ).resolves.toBeUndefined();
+
+    // Non-not-found errors must still propagate
+    mockDel.mockRejectedValueOnce(new Error("network failure"));
+    await expect(
+      adapter.delete("https://store123.public.blob.vercel-storage.com/fail.webp"),
+    ).rejects.toThrow("network failure");
   });
 
   test("getStorageAdapter selects adapter from STORAGE_DRIVER env", async () => {

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { del, put } from "@vercel/blob";
+import { BlobNotFoundError, del, put } from "@vercel/blob";
 import { ALLOWED_IMAGE_EXTENSIONS } from "@/lib/security/upload-constants";
 import type {
   StorageAdapter,
@@ -49,7 +49,11 @@ export class VercelBlobStorageAdapter implements StorageAdapter {
     try {
       await del(storageKey, { token: this.token });
     } catch (error) {
-      if (error instanceof Error && error.name === "BlobNotFoundError") {
+      if (
+        (typeof BlobNotFoundError === "function" &&
+          error instanceof BlobNotFoundError) ||
+        (error instanceof Error && error.name === "BlobNotFoundError")
+      ) {
         return;
       }
       throw error;
