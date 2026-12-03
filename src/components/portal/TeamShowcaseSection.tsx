@@ -85,7 +85,7 @@ export function TeamShowcaseSection({
               return (
                 <article
                   key={item.id}
-                  className="grid grid-cols-1 items-center gap-8 overflow-x-clip lg:grid-cols-12 lg:gap-12"
+                  className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12"
                 >
                   {/* Visual Showcase Card (alternates Left/Right on desktop, always top on mobile) */}
                   <motion.div
@@ -134,7 +134,7 @@ export function TeamShowcaseSection({
                     initial="hidden"
                     whileInView="visible"
                     viewport={PORTAL_VIEWPORT}
-                    className={`space-y-4 ${
+                    className={`space-y-4 lg:col-span-5 ${
                       imageFirstOnDesktop ? "lg:order-2" : "lg:order-1"
                     }`}
                   >
