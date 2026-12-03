@@ -5,8 +5,10 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type Dispatch,
   type DragEvent,
   type FormEvent,
+  type SetStateAction,
 } from "react";
 import {
   AlertCircle,
@@ -31,13 +33,14 @@ import {
   formatFileSize,
   getShowcaseSideMap,
   moveItemOrder,
+  reorderItemsByIds,
   validateClientImageFile,
   type ShowcaseItemDto,
 } from "./helpers";
 
 interface ShowcaseManagerProps {
   items: ShowcaseItemDto[];
-  onItemsChange: (items: ShowcaseItemDto[]) => void;
+  onItemsChange: Dispatch<SetStateAction<ShowcaseItemDto[]>>;
   onNotify: (tone: "success" | "error", message: string) => void;
   onUnauthorized: () => void;
 }
@@ -201,7 +204,7 @@ export function ShowcaseManager({
         "item" in payload
       ) {
         const created = (payload as { item: ShowcaseItemDto }).item;
-        onItemsChange([...items, created]);
+        onItemsChange((prev) => [...prev, created]);
       }
 
       resetSelectedFile();
@@ -277,8 +280,8 @@ export function ShowcaseManager({
         "item" in payload
       ) {
         const updated = (payload as { item: ShowcaseItemDto }).item;
-        onItemsChange(
-          items.map((entry) => (entry.id === itemId ? updated : entry)),
+        onItemsChange((prev) =>
+          prev.map((entry) => (entry.id === itemId ? updated : entry)),
         );
       }
 
@@ -320,8 +323,8 @@ export function ShowcaseManager({
         "item" in payload
       ) {
         const updated = (payload as { item: ShowcaseItemDto }).item;
-        onItemsChange(
-          items.map((entry) => (entry.id === item.id ? updated : entry)),
+        onItemsChange((prev) =>
+          prev.map((entry) => (entry.id === item.id ? updated : entry)),
         );
         onNotify(
           "success",
@@ -342,22 +345,21 @@ export function ShowcaseManager({
       return;
     }
 
-    const previous = items;
+    const previousIds = items.map((entry) => entry.id);
     const nextOrder = moveItemOrder(items, id, direction);
-    if (
-      nextOrder.every((item, idx) => item.id === previous[idx]?.id)
-    ) {
+    const nextIds = nextOrder.map((entry) => entry.id);
+    if (nextIds.every((entryId, idx) => entryId === previousIds[idx])) {
       return;
     }
 
     setReordering(true);
-    onItemsChange(nextOrder);
+    onItemsChange((prev) => reorderItemsByIds(prev, nextIds));
 
     try {
       const response = await fetch("/api/admin/showcase/reorder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: nextOrder.map((entry) => entry.id) }),
+        body: JSON.stringify({ ids: nextIds }),
       });
 
       if (response.status === 401) {
@@ -367,7 +369,7 @@ export function ShowcaseManager({
 
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        onItemsChange(previous);
+        onItemsChange((prev) => reorderItemsByIds(prev, previousIds));
         onNotify(
           "error",
           extractApiError(payload, "ไม่สามารถจัดลำดับผลงานได้"),
@@ -381,11 +383,21 @@ export function ShowcaseManager({
         "items" in payload &&
         Array.isArray((payload as { items: unknown }).items)
       ) {
-        onItemsChange((payload as { items: ShowcaseItemDto[] }).items);
+        const serverItems = (payload as { items: ShowcaseItemDto[] }).items;
+        const serverIds = serverItems.map((entry) => entry.id);
+        const sortById = new Map(
+          serverItems.map((entry) => [entry.id, entry.sortOrder]),
+        );
+        onItemsChange((prev) =>
+          reorderItemsByIds(prev, serverIds).map((entry) => {
+            const sortOrder = sortById.get(entry.id);
+            return sortOrder !== undefined ? { ...entry, sortOrder } : entry;
+          }),
+        );
       }
       onNotify("success", "อัปเดตลำดับการแสดงผลสลับซ้าย/ขวาเรียบร้อยแล้ว");
     } catch {
-      onItemsChange(previous);
+      onItemsChange((prev) => reorderItemsByIds(prev, previousIds));
       onNotify("error", "ไม่สามารถบันทึกลำดับใหม่ได้ กรุณาลองอีกครั้ง");
     } finally {
       setReordering(false);
@@ -419,7 +431,7 @@ export function ShowcaseManager({
         return;
       }
 
-      onItemsChange(items.filter((entry) => entry.id !== target.id));
+      onItemsChange((prev) => prev.filter((entry) => entry.id !== target.id));
       if (editingId === target.id) {
         setEditingId(null);
       }
@@ -726,10 +738,14 @@ export function ShowcaseManager({
                         <div className="space-y-3">
                           <div className="grid gap-3 sm:grid-cols-2">
                             <div>
-                              <label className="mb-1 block text-xs font-medium text-slate-700">
+                              <label
+                                htmlFor={`edit-showcase-title-${item.id}`}
+                                className="mb-1 block text-xs font-medium text-slate-700"
+                              >
                                 ชื่อผลงาน
                               </label>
                               <input
+                                id={`edit-showcase-title-${item.id}`}
                                 type="text"
                                 maxLength={120}
                                 value={editTitle}
@@ -738,10 +754,14 @@ export function ShowcaseManager({
                               />
                             </div>
                             <div>
-                              <label className="mb-1 block text-xs font-medium text-slate-700">
+                              <label
+                                htmlFor={`edit-showcase-category-${item.id}`}
+                                className="mb-1 block text-xs font-medium text-slate-700"
+                              >
                                 หมวดหมู่
                               </label>
                               <input
+                                id={`edit-showcase-category-${item.id}`}
                                 type="text"
                                 maxLength={60}
                                 value={editCategory}
@@ -751,10 +771,14 @@ export function ShowcaseManager({
                             </div>
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-slate-700">
+                            <label
+                              htmlFor={`edit-showcase-caption-${item.id}`}
+                              className="mb-1 block text-xs font-medium text-slate-700"
+                            >
                               คำอธิบาย
                             </label>
                             <textarea
+                              id={`edit-showcase-caption-${item.id}`}
                               rows={2}
                               maxLength={500}
                               value={editCaption}

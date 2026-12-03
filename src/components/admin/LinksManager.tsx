@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import {
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -27,12 +32,13 @@ import {
   extractApiError,
   LINK_ICON_OPTIONS,
   moveItemOrder,
+  reorderItemsByIds,
   type ProjectLinkDto,
 } from "./helpers";
 
 interface LinksManagerProps {
   links: ProjectLinkDto[];
-  onLinksChange: (links: ProjectLinkDto[]) => void;
+  onLinksChange: Dispatch<SetStateAction<ProjectLinkDto[]>>;
   onNotify: (tone: "success" | "error", message: string) => void;
   onUnauthorized: () => void;
 }
@@ -73,7 +79,11 @@ function IconPicker({
   onChange: (key: AllowedIconKey) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div
+      role="group"
+      aria-label="เลือกไอคอน"
+      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+    >
       {LINK_ICON_OPTIONS.map((opt) => {
         const selected = value === opt.key;
         return (
@@ -191,7 +201,7 @@ export function LinksManager({
         "link" in payload
       ) {
         const created = (payload as { link: ProjectLinkDto }).link;
-        onLinksChange([...links, created]);
+        onLinksChange((prev) => [...prev, created]);
       }
 
       setTitle("");
@@ -275,8 +285,8 @@ export function LinksManager({
         "link" in payload
       ) {
         const updated = (payload as { link: ProjectLinkDto }).link;
-        onLinksChange(
-          links.map((entry) => (entry.id === linkId ? updated : entry)),
+        onLinksChange((prev) =>
+          prev.map((entry) => (entry.id === linkId ? updated : entry)),
         );
       }
 
@@ -318,8 +328,8 @@ export function LinksManager({
         "link" in payload
       ) {
         const updated = (payload as { link: ProjectLinkDto }).link;
-        onLinksChange(
-          links.map((entry) => (entry.id === link.id ? updated : entry)),
+        onLinksChange((prev) =>
+          prev.map((entry) => (entry.id === link.id ? updated : entry)),
         );
         onNotify(
           "success",
@@ -340,20 +350,21 @@ export function LinksManager({
       return;
     }
 
-    const previous = links;
+    const previousIds = links.map((entry) => entry.id);
     const nextOrder = moveItemOrder(links, id, direction);
-    if (nextOrder.every((item, idx) => item.id === previous[idx]?.id)) {
+    const nextIds = nextOrder.map((entry) => entry.id);
+    if (nextIds.every((entryId, idx) => entryId === previousIds[idx])) {
       return;
     }
 
     setReordering(true);
-    onLinksChange(nextOrder);
+    onLinksChange((prev) => reorderItemsByIds(prev, nextIds));
 
     try {
       const response = await fetch("/api/admin/links/reorder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: nextOrder.map((entry) => entry.id) }),
+        body: JSON.stringify({ ids: nextIds }),
       });
 
       if (response.status === 401) {
@@ -363,7 +374,7 @@ export function LinksManager({
 
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        onLinksChange(previous);
+        onLinksChange((prev) => reorderItemsByIds(prev, previousIds));
         onNotify("error", extractApiError(payload, "ไม่สามารถจัดลำดับลิงก์ได้"));
         return;
       }
@@ -374,11 +385,21 @@ export function LinksManager({
         "links" in payload &&
         Array.isArray((payload as { links: unknown }).links)
       ) {
-        onLinksChange((payload as { links: ProjectLinkDto[] }).links);
+        const serverLinks = (payload as { links: ProjectLinkDto[] }).links;
+        const serverIds = serverLinks.map((entry) => entry.id);
+        const sortById = new Map(
+          serverLinks.map((entry) => [entry.id, entry.sortOrder]),
+        );
+        onLinksChange((prev) =>
+          reorderItemsByIds(prev, serverIds).map((entry) => {
+            const sortOrder = sortById.get(entry.id);
+            return sortOrder !== undefined ? { ...entry, sortOrder } : entry;
+          }),
+        );
       }
       onNotify("success", "อัปเดตลำดับการ์ดลิงก์เรียบร้อยแล้ว");
     } catch {
-      onLinksChange(previous);
+      onLinksChange((prev) => reorderItemsByIds(prev, previousIds));
       onNotify("error", "ไม่สามารถบันทึกลำดับใหม่ได้");
     } finally {
       setReordering(false);
@@ -409,7 +430,7 @@ export function LinksManager({
         return;
       }
 
-      onLinksChange(links.filter((entry) => entry.id !== target.id));
+      onLinksChange((prev) => prev.filter((entry) => entry.id !== target.id));
       if (editingId === target.id) {
         setEditingId(null);
       }
@@ -594,10 +615,14 @@ export function LinksManager({
                     <div className="space-y-4">
                       <div className="grid gap-3 md:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs font-medium text-slate-700">
+                          <label
+                            htmlFor={`edit-link-title-${link.id}`}
+                            className="mb-1 block text-xs font-medium text-slate-700"
+                          >
                             ชื่อระบบงาน
                           </label>
                           <input
+                            id={`edit-link-title-${link.id}`}
                             type="text"
                             maxLength={120}
                             value={editTitle}
@@ -606,10 +631,14 @@ export function LinksManager({
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs font-medium text-slate-700">
+                          <label
+                            htmlFor={`edit-link-url-${link.id}`}
+                            className="mb-1 block text-xs font-medium text-slate-700"
+                          >
                             URL ปลายทาง
                           </label>
                           <input
+                            id={`edit-link-url-${link.id}`}
                             type="text"
                             maxLength={2048}
                             value={editUrl}
@@ -621,10 +650,14 @@ export function LinksManager({
 
                       <div className="grid gap-3 md:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs font-medium text-slate-700">
+                          <label
+                            htmlFor={`edit-link-desc-${link.id}`}
+                            className="mb-1 block text-xs font-medium text-slate-700"
+                          >
                             คำอธิบาย
                           </label>
                           <textarea
+                            id={`edit-link-desc-${link.id}`}
                             rows={2}
                             maxLength={500}
                             value={editDescription}
@@ -633,10 +666,14 @@ export function LinksManager({
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs font-medium text-slate-700">
+                          <label
+                            htmlFor={`edit-link-badge-${link.id}`}
+                            className="mb-1 block text-xs font-medium text-slate-700"
+                          >
                             ป้ายกำกับ (เว้นว่างเพื่อลบป้าย)
                           </label>
                           <input
+                            id={`edit-link-badge-${link.id}`}
                             type="text"
                             maxLength={60}
                             value={editBadgeText}

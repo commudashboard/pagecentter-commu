@@ -5,6 +5,7 @@ import {
   formatFileSize,
   getShowcaseSideMap,
   moveItemOrder,
+  reorderItemsByIds,
   validateClientImageFile,
 } from "@/components/admin/helpers";
 
@@ -157,5 +158,21 @@ describe("admin UI helpers", () => {
     expect(formatFileSize(512)).toBe("512 B");
     expect(formatFileSize(1536)).toBe("1.5 KB");
     expect(formatFileSize(2 * 1024 * 1024)).toBe("2.00 MB");
+  });
+
+  test("reorderItemsByIds applies ID order while preserving concurrent edits and new items", () => {
+    const current = [
+      { id: "a", title: "Updated A" },
+      { id: "b", title: "B" },
+      { id: "d", title: "Concurrently Added D" },
+    ];
+
+    const reordered = reorderItemsByIds(current, ["c-deleted", "b", "a"]);
+    expect(reordered).toEqual([
+      { id: "b", title: "B" },
+      { id: "a", title: "Updated A" },
+      { id: "d", title: "Concurrently Added D" },
+    ]);
+    expect(reordered).not.toBe(current);
   });
 });

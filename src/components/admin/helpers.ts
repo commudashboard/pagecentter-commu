@@ -203,6 +203,35 @@ export function moveItemOrder<T extends { id: string }>(
 }
 
 /**
+ * Applies a target ID ordering onto the current item list while preserving
+ * concurrently edited items and appending any newly added items not in `orderedIds`.
+ */
+export function reorderItemsByIds<T extends { id: string }>(
+  items: readonly T[],
+  orderedIds: readonly string[],
+): T[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const result: T[] = [];
+  const seen = new Set<string>();
+
+  for (const id of orderedIds) {
+    const match = byId.get(id);
+    if (match && !seen.has(id)) {
+      result.push(match);
+      seen.add(id);
+    }
+  }
+
+  for (const item of items) {
+    if (!seen.has(item.id)) {
+      result.push(item);
+    }
+  }
+
+  return result;
+}
+
+/**
  * Computes alternating left/right public showcase placement for visible items
  * (1st visible -> left/odd, 2nd visible -> right/even, etc.).
  */
