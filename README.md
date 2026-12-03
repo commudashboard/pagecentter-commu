@@ -89,10 +89,15 @@ npm run dev
    - `APP_ORIGIN` = URL จริงของเว็บ (เช่น `https://your-project.vercel.app`)
    *(ไม่ต้องตั้ง `COOKIE_SECURE` บน Vercel — ระบบเปิด `Secure: true` อัตโนมัติบน HTTPS)*
 5. รันสร้างตารางและข้อมูลตั้งต้นเข้า Cloud PostgreSQL ครั้งแรกจากเครื่องของคุณ:
-   ```bash
-   DATABASE_URL="postgresql://..." ADMIN_USERNAME="admin" ADMIN_INITIAL_PASSWORD="..." npm run db:push
-   DATABASE_URL="postgresql://..." ADMIN_USERNAME="admin" ADMIN_INITIAL_PASSWORD="..." npm run db:seed
-   ```
+   - **macOS / Linux (Bash):**
+     ```bash
+     DATABASE_URL="postgresql://..." ADMIN_USERNAME="admin" ADMIN_INITIAL_PASSWORD="..." npm run db:push
+     DATABASE_URL="postgresql://..." ADMIN_USERNAME="admin" ADMIN_INITIAL_PASSWORD="..." npm run db:seed
+     ```
+   - **Windows (PowerShell):**
+     ```powershell
+     $env:DATABASE_URL="postgresql://..."; $env:ADMIN_USERNAME="admin"; $env:ADMIN_INITIAL_PASSWORD="..."; npm run db:push; npm run db:seed
+     ```
 6. สั่ง Deploy บน Vercel แล้วตรวจสอบหน้า `/`, `/admin/login`, `/admin` และทดสอบอัปโหลดรูปก่อนส่งลิงก์ให้ทีม
 
 > **Stage 2 (Docker ภายในสำนักงาน):** เมื่อทีมทดสอบบน Vercel และยืนยันว่าโค้ดนิ่งแล้ว จะดำเนินการแพ็ก `Dockerfile` + `docker-compose.yml` (`app` + `postgres:16-alpine` + persistent upload volume) แบบเริ่มใหม่สะอาด (Clean Slate) ตาม Linear Issue `ITT-11`

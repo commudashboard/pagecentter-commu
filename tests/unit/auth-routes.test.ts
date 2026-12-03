@@ -40,7 +40,7 @@ const {
   const verifySpy = vi.fn();
   let sessionSeq = 1;
 
-  const prismaObj = {
+  const txObj = {
     $queryRaw: vi.fn(
       async (strings: TemplateStringsArray, ...values: unknown[]) => {
         const sqlText = strings.join("?");
@@ -224,6 +224,25 @@ const {
     },
   };
 
+  const prismaObj = {
+    ...txObj,
+    $transaction: vi.fn(
+      async <T>(fn: (tx: typeof txObj) => Promise<T>): Promise<T> => {
+        const usersSnapshot = new Map(users);
+        const sessionsSnapshot = new Map(sessions);
+        try {
+          return await fn(txObj);
+        } catch (error) {
+          users.clear();
+          for (const [k, v] of usersSnapshot) users.set(k, v);
+          sessions.clear();
+          for (const [k, v] of sessionsSnapshot) sessions.set(k, v);
+          throw error;
+        }
+      },
+    ),
+  };
+
   return {
     adminUsersStore: users,
     sessionsStore: sessions,
@@ -319,6 +338,7 @@ describe("Auth API routes (/api/auth/*)", () => {
     );
 
     expect(res.status).toBe(403);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(verifyPasswordSpy).not.toHaveBeenCalled();
   });
 
@@ -340,6 +360,7 @@ describe("Auth API routes (/api/auth/*)", () => {
     );
 
     expect(unknownRes.status).toBe(401);
+    expect(unknownRes.headers.get("Cache-Control")).toBe("no-store");
     const unknownBody = await unknownRes.json();
     expect(unknownBody).toEqual({
       error: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง",
@@ -408,6 +429,7 @@ describe("Auth API routes (/api/auth/*)", () => {
     );
 
     expect(lockedRes.status).toBe(429);
+    expect(lockedRes.headers.get("Cache-Control")).toBe("no-store");
     const retryAfter = Number(lockedRes.headers.get("Retry-After"));
     expect(retryAfter).toBeGreaterThan(0);
     expect(retryAfter).toBeLessThanOrEqual(900);
@@ -433,6 +455,7 @@ describe("Auth API routes (/api/auth/*)", () => {
     );
 
     expect(loginRes.status).toBe(200);
+    expect(loginRes.headers.get("Cache-Control")).toBe("no-store");
     expect(await loginRes.json()).toEqual({
       authenticated: true,
       admin: { id: "admin_1", username: "admin" },
@@ -450,10 +473,23 @@ describe("Auth API routes (/api/auth/*)", () => {
 
     const meRes = await meGet();
     expect(meRes.status).toBe(200);
+    expect(meRes.headers.get("Cache-Control")).toBe("no-store");
     expect(await meRes.json()).toEqual({
       authenticated: true,
       admin: { id: "admin_1", username: "admin" },
     });
+
+    const logoutBadOrigin = await logoutPost(
+      new Request("http://localhost:3000/api/auth/logout", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "https://evil.example",
+        },
+      }),
+    );
+    expect(logoutBadOrigin.status).toBe(403);
+    expect(logoutBadOrigin.headers.get("Cache-Control")).toBe("no-store");
 
     const logoutRes = await logoutPost(
       new Request("http://localhost:3000/api/auth/logout", {
@@ -465,6 +501,7 @@ describe("Auth API routes (/api/auth/*)", () => {
       }),
     );
     expect(logoutRes.status).toBe(200);
+    expect(logoutRes.headers.get("Cache-Control")).toBe("no-store");
     expect(logoutRes.headers.get("set-cookie")).toContain(
       `${SESSION_COOKIE_NAME}=;`,
     );
@@ -472,6 +509,7 @@ describe("Auth API routes (/api/auth/*)", () => {
     // Session is revoked in DB so /api/auth/me now returns 401
     const meAfterLogout = await meGet();
     expect(meAfterLogout.status).toBe(401);
+    expect(meAfterLogout.headers.get("Cache-Control")).toBe("no-store");
   });
 
   test("POST /api/auth/change-password validates CSRF, >=10 char rule, current password, and revokes other sessions", async () => {
@@ -530,6 +568,7 @@ describe("Auth API routes (/api/auth/*)", () => {
       }),
     );
     expect(unauthRes.status).toBe(401);
+    expect(unauthRes.headers.get("Cache-Control")).toBe("no-store");
 
     // Restore session A
     mockCookieMap.set(SESSION_COOKIE_NAME, tokenA);
@@ -550,6 +589,7 @@ describe("Auth API routes (/api/auth/*)", () => {
       }),
     );
     expect(badOriginRes.status).toBe(403);
+    expect(badOriginRes.headers.get("Cache-Control")).toBe("no-store");
 
     // 2. New password < 10 chars -> 400
     const shortRes = await changePasswordPost(
@@ -567,6 +607,7 @@ describe("Auth API routes (/api/auth/*)", () => {
       }),
     );
     expect(shortRes.status).toBe(400);
+    expect(shortRes.headers.get("Cache-Control")).toBe("no-store");
 
     // 3. Wrong current password -> 400
     const wrongCurrentRes = await changePasswordPost(
@@ -584,8 +625,9 @@ describe("Auth API routes (/api/auth/*)", () => {
       }),
     );
     expect(wrongCurrentRes.status).toBe(400);
+    expect(wrongCurrentRes.headers.get("Cache-Control")).toBe("no-store");
 
-    // 4. Valid change succeeds and revokes session B while keeping session A
+    // 4. Valid change succeeds inside $transaction and revokes session B while keeping session A
     const successRes = await changePasswordPost(
       new Request("http://localhost:3000/api/auth/change-password", {
         method: "POST",
@@ -601,6 +643,8 @@ describe("Auth API routes (/api/auth/*)", () => {
       }),
     );
     expect(successRes.status).toBe(200);
+    expect(successRes.headers.get("Cache-Control")).toBe("no-store");
+    expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
 
     // Current session A remains valid
     mockCookieMap.set(SESSION_COOKIE_NAME, tokenA);
@@ -685,6 +729,7 @@ describe("Auth API routes (/api/auth/*)", () => {
     expect(postMissingOrigin instanceof NextResponse).toBe(true);
     if (postMissingOrigin instanceof NextResponse) {
       expect(postMissingOrigin.status).toBe(403);
+      expect(postMissingOrigin.headers.get("Cache-Control")).toBe("no-store");
     }
 
     const postNoCsrfOpt = await requireAdminApi(
@@ -695,6 +740,102 @@ describe("Auth API routes (/api/auth/*)", () => {
       { checkCsrf: false },
     );
     expect(postNoCsrfOpt instanceof NextResponse).toBe(false);
+  });
+
+  test("POST /api/auth/change-password rolls back password update when session revocation fails inside $transaction", async () => {
+    const loginA = await loginPost(
+      new Request("http://localhost:3000/api/auth/login", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          "x-real-ip": "10.0.0.21",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          username: "admin",
+          password: "InitialStrong#123",
+        }),
+      }),
+    );
+    const tokenA = extractCookieToken(loginA.headers.get("set-cookie"));
+
+    const loginB = await loginPost(
+      new Request("http://localhost:3000/api/auth/login", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          "x-real-ip": "10.0.0.22",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          username: "admin",
+          password: "InitialStrong#123",
+        }),
+      }),
+    );
+    const tokenB = extractCookieToken(loginB.headers.get("set-cookie"));
+
+    mockCookieMap.set(SESSION_COOKIE_NAME, tokenA);
+    mockPrisma.adminSession.deleteMany.mockRejectedValueOnce(
+      new Error("Transient PostgreSQL failure"),
+    );
+
+    await expect(
+      changePasswordPost(
+        new Request("http://localhost:3000/api/auth/change-password", {
+          method: "POST",
+          headers: {
+            host: "localhost:3000",
+            origin: "http://localhost:3000",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            currentPassword: "InitialStrong#123",
+            newPassword: "RolledBackPass#789",
+          }),
+        }),
+      ),
+    ).rejects.toThrow("Transient PostgreSQL failure");
+
+    // Other session B remains untouched and old password still works (new password rolled back)
+    mockCookieMap.set(SESSION_COOKIE_NAME, tokenB);
+    expect((await meGet()).status).toBe(200);
+
+    const oldPassLogin = await loginPost(
+      new Request("http://localhost:3000/api/auth/login", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          "x-real-ip": "10.0.0.23",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          username: "admin",
+          password: "InitialStrong#123",
+        }),
+      }),
+    );
+    expect(oldPassLogin.status).toBe(200);
+
+    const rolledBackPassLogin = await loginPost(
+      new Request("http://localhost:3000/api/auth/login", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          "x-real-ip": "10.0.0.24",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          username: "admin",
+          password: "RolledBackPass#789",
+        }),
+      }),
+    );
+    expect(rolledBackPassLogin.status).toBe(401);
   });
 
   test("POST /api/auth/login stores 'unknown' for malformed/oversized IP headers in session", async () => {

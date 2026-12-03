@@ -1,18 +1,18 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
 import {
   SESSION_COOKIE_NAME,
   buildSessionCookieOptions,
   revokeSessionByToken,
 } from "@/lib/auth/session";
+import { adminJson } from "@/lib/http/admin-api";
 import { assertSameOrigin } from "@/lib/security/csrf";
 
 export async function POST(request: Request) {
   const csrf = assertSameOrigin(request);
   if (!csrf.ok) {
-    return NextResponse.json(
+    return adminJson(
       { error: "คำขอไม่ถูกต้อง (CSRF verification failed)" },
-      { status: 403 },
+      403,
     );
   }
 
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     await revokeSessionByToken(rawToken);
   }
 
-  const response = NextResponse.json({ ok: true }, { status: 200 });
+  const response = adminJson({ ok: true }, 200);
   response.cookies.set(
     SESSION_COOKIE_NAME,
     "",

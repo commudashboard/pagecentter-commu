@@ -14,6 +14,7 @@ import {
   createSession,
 } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
+import { ADMIN_NO_STORE_HEADERS, adminJson } from "@/lib/http/admin-api";
 import { assertSameOrigin } from "@/lib/security/csrf";
 
 const loginSchema = z.object({
@@ -26,9 +27,9 @@ const GENERIC_AUTH_ERROR = "ชื่อผู้ใช้หรือรหั�
 export async function POST(request: Request) {
   const csrf = assertSameOrigin(request);
   if (!csrf.ok) {
-    return NextResponse.json(
+    return adminJson(
       { error: "คำขอไม่ถูกต้อง (CSRF verification failed)" },
-      { status: 403 },
+      403,
     );
   }
 
@@ -36,18 +37,12 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "รูปแบบข้อมูลไม่ถูกต้อง" },
-      { status: 400 },
-    );
+    return adminJson({ error: "รูปแบบข้อมูลไม่ถูกต้อง" }, 400);
   }
 
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "กรุณากรอกชื่อผู้ใช้และรหัสผ่าน" },
-      { status: 400 },
-    );
+    return adminJson({ error: "กรุณากรอกชื่อผู้ใช้และรหัสผ่าน" }, 400);
   }
 
   const rateKeys = buildLoginRateLimitKeys(request, parsed.data.username);
@@ -61,6 +56,7 @@ export async function POST(request: Request) {
       {
         status: 429,
         headers: {
+          ...ADMIN_NO_STORE_HEADERS,
           "Retry-After": String(rateCheck.retryAfterSeconds),
         },
       },
@@ -82,7 +78,7 @@ export async function POST(request: Request) {
 
   if (!user || !passwordValid) {
     await recordFailedLogin(rateKeys);
-    return NextResponse.json({ error: GENERIC_AUTH_ERROR }, { status: 401 });
+    return adminJson({ error: GENERIC_AUTH_ERROR }, 401);
   }
 
   await clearLoginRateLimit(rateKeys);
@@ -92,7 +88,7 @@ export async function POST(request: Request) {
     userAgent: request.headers.get("user-agent")?.slice(0, 512) ?? null,
   });
 
-  const response = NextResponse.json(
+  const response = adminJson(
     {
       authenticated: true,
       admin: {
@@ -100,7 +96,7 @@ export async function POST(request: Request) {
         username: user.username,
       },
     },
-    { status: 200 },
+    200,
   );
   response.cookies.set(
     SESSION_COOKIE_NAME,

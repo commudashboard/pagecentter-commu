@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { getEnv } from "@/lib/env";
@@ -118,12 +119,14 @@ export async function revokeSessionByToken(rawToken: string): Promise<void> {
 
 /**
  * Revokes all active sessions for a user except `keepSessionId`.
+ * Accepts an optional Prisma transaction client for atomic multi-step updates.
  */
 export async function revokeOtherSessions(
   userId: string,
   keepSessionId: string,
+  client: Pick<Prisma.TransactionClient, "adminSession"> = prisma,
 ): Promise<void> {
-  await prisma.adminSession.deleteMany({
+  await client.adminSession.deleteMany({
     where: {
       userId,
       id: { not: keepSessionId },

@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/auth/guard";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { revokeOtherSessions } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
+import { adminJson } from "@/lib/http/admin-api";
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "กรุณากรอกรหัสผ่านปัจจุบัน").max(1024),
@@ -26,17 +27,14 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "รูปแบบข้อมูลไม่ถูกต้อง" },
-      { status: 400 },
-    );
+    return adminJson({ error: "รูปแบบข้อมูลไม่ถูกต้อง" }, 400);
   }
 
   const parsed = changePasswordSchema.safeParse(body);
   if (!parsed.success) {
     const message =
       parsed.error.issues[0]?.message ?? "ข้อมูลรหัสผ่านไม่ถูกต้อง";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return adminJson({ error: message }, 400);
   }
 
   const adminUser = await prisma.adminUser.findUnique({
@@ -48,10 +46,7 @@ export async function POST(request: Request) {
   });
 
   if (!adminUser) {
-    return NextResponse.json(
-      { error: "กรุณาเข้าสู่ระบบผู้ดูแลระบบ" },
-      { status: 401 },
-    );
+    return adminJson({ error: "กรุณาเข้าสู่ระบบผู้ดูแลระบบ" }, 401);
   }
 
   const currentValid = await verifyPassword(
@@ -59,19 +54,18 @@ export async function POST(request: Request) {
     adminUser.passwordHash,
   );
   if (!currentValid) {
-    return NextResponse.json(
-      { error: "รหัสผ่านปัจจุบันไม่ถูกต้อง" },
-      { status: 400 },
-    );
+    return adminJson({ error: "รหัสผ่านปัจจุบันไม่ถูกต้อง" }, 400);
   }
 
   const newPasswordHash = await hashPassword(parsed.data.newPassword);
-  await prisma.adminUser.update({
-    where: { id: adminUser.id },
-    data: { passwordHash: newPasswordHash },
+  await prisma.$transaction(async (tx) => {
+    await tx.adminUser.update({
+      where: { id: adminUser.id },
+      data: { passwordHash: newPasswordHash },
+    });
+
+    await revokeOtherSessions(adminUser.id, auth.sessionId, tx);
   });
 
-  await revokeOtherSessions(adminUser.id, auth.sessionId);
-
-  return NextResponse.json({ ok: true }, { status: 200 });
+  return adminJson({ ok: true }, 200);
 }

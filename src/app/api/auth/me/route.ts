@@ -1,22 +1,22 @@
-import { NextResponse } from "next/server";
 import { getCurrentAdmin } from "@/lib/auth/session";
+import { adminJson } from "@/lib/http/admin-api";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const current = await getCurrentAdmin();
   if (!current) {
-    return NextResponse.json(
+    return adminJson(
       { authenticated: false, error: "กรุณาเข้าสู่ระบบผู้ดูแลระบบ" },
-      { status: 401 },
+      401,
     );
   }
 
-  return NextResponse.json(
+  return adminJson(
     {
       authenticated: true,
       admin: current.admin,
     },
-    { status: 200 },
+    200,
   );
 }
