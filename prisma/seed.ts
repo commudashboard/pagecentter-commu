@@ -1,6 +1,7 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "../src/lib/auth/password";
 
 const DEFAULT_SITE_SETTING = {
   id: "default",
@@ -86,7 +87,25 @@ export async function seedDatabase(client?: PrismaClient): Promise<void> {
   const db = client ?? new PrismaClient();
 
   try {
-    // AdminUser seeding wired in Task 2 (src/lib/auth/password.ts)
+    const adminCount = await db.adminUser.count();
+    if (adminCount === 0) {
+      const username = process.env.ADMIN_USERNAME?.trim();
+      const initialPassword = process.env.ADMIN_INITIAL_PASSWORD;
+
+      if (!username || !initialPassword || initialPassword.trim().length === 0) {
+        throw new Error(
+          "ADMIN_USERNAME and ADMIN_INITIAL_PASSWORD are required when seeding an empty AdminUser table.",
+        );
+      }
+
+      const passwordHash = await hashPassword(initialPassword);
+      await db.adminUser.create({
+        data: {
+          username,
+          passwordHash,
+        },
+      });
+    }
 
     await db.siteSetting.upsert({
       where: { id: "default" },
