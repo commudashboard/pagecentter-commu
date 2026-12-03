@@ -58,25 +58,29 @@
 
 @keyframes portal-ring-pulse {
   0% {
-    transform: translate3d(-50%, -50%, 0) scale(0.86);
+    transform: scale(0.82);
+    opacity: 0;
+  }
+  15% {
+    transform: scale(0.88);
     opacity: 0.42;
   }
   70% {
-    transform: translate3d(-50%, -50%, 0) scale(1.14);
+    transform: scale(1.14);
     opacity: 0.08;
   }
   100% {
-    transform: translate3d(-50%, -50%, 0) scale(1.2);
+    transform: scale(1.2);
     opacity: 0;
   }
 }
 
 @keyframes portal-orbit-spin {
   0% {
-    transform: translate3d(-50%, -50%, 0) rotate(0deg);
+    transform: rotate(0deg);
   }
   100% {
-    transform: translate3d(-50%, -50%, 0) rotate(360deg);
+    transform: rotate(360deg);
   }
 }
 
@@ -103,16 +107,21 @@
 }
 
 .portal-ring-pulse {
-  animation: portal-ring-pulse 7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  opacity: 0;
+  transform: scale(0.82);
+  animation: portal-ring-pulse 7s cubic-bezier(0.22, 1, 0.36, 1) infinite backwards;
   will-change: transform, opacity;
 }
 
 .portal-ring-pulse-delayed {
-  animation: portal-ring-pulse 7s cubic-bezier(0.22, 1, 0.36, 1) 3.5s infinite;
+  opacity: 0;
+  transform: scale(0.82);
+  animation: portal-ring-pulse 7s cubic-bezier(0.22, 1, 0.36, 1) 3.5s infinite backwards;
   will-change: transform, opacity;
 }
 
 .portal-orbit-spin {
+  transform: rotate(0deg);
   animation: portal-orbit-spin 42s linear infinite;
   will-change: transform;
 }
@@ -134,5 +143,29 @@
   .portal-orbit-spin,
   .portal-live-ping {
     animation: none !important;
+  }
+
+  .portal-orb-drift,
+  .portal-orb-drift-alt {
+    opacity: 0.42;
+    transform: none;
+  }
+
+  .portal-ring-pulse {
+    opacity: 0.24;
+    transform: scale(1);
+  }
+
+  .portal-ring-pulse-delayed {
+    opacity: 0.16;
+    transform: scale(0.86);
+  }
+
+  .portal-orbit-spin {
+    transform: rotate(0deg);
+  }
+
+  .portal-live-ping {
+    opacity: 0;
   }
 }

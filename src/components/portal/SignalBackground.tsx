@@ -49,33 +49,39 @@ export function SignalBackground() {
 
       {/* Concentric radar pulse rings & rotating orbital telemetry arc */}
       <div className="absolute top-[28%] left-1/2 h-0 w-0">
-        <div className="portal-ring-pulse absolute top-0 left-0 h-[520px] w-[520px] rounded-full border border-cyan-400/20" />
-        <div className="portal-ring-pulse-delayed absolute top-0 left-0 h-[520px] w-[520px] rounded-full border border-blue-400/15" />
+        <div className="absolute top-0 left-0 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2">
+          <div className="portal-ring-pulse h-full w-full rounded-full border border-cyan-400/20" />
+        </div>
+        <div className="absolute top-0 left-0 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2">
+          <div className="portal-ring-pulse-delayed h-full w-full rounded-full border border-blue-400/15" />
+        </div>
 
-        <svg
-          viewBox="0 0 680 680"
-          className="portal-orbit-spin absolute top-0 left-0 h-[680px] w-[680px] opacity-30"
-          fill="none"
-        >
-          <circle
-            cx="340"
-            cy="340"
-            r="290"
-            stroke="rgba(34, 211, 238, 0.24)"
-            strokeWidth="1"
-            strokeDasharray="8 14"
-          />
-          <circle
-            cx="340"
-            cy="340"
-            r="220"
-            stroke="rgba(59, 130, 246, 0.2)"
-            strokeWidth="1"
-            strokeDasharray="16 24"
-          />
-          <circle cx="340" cy="50" r="4" fill="#22d3ee" />
-          <circle cx="560" cy="340" r="3.5" fill="#3b82f6" />
-        </svg>
+        <div className="absolute top-0 left-0 h-[680px] w-[680px] -translate-x-1/2 -translate-y-1/2">
+          <svg
+            viewBox="0 0 680 680"
+            className="portal-orbit-spin h-full w-full opacity-30"
+            fill="none"
+          >
+            <circle
+              cx="340"
+              cy="340"
+              r="290"
+              stroke="rgba(34, 211, 238, 0.24)"
+              strokeWidth="1"
+              strokeDasharray="8 14"
+            />
+            <circle
+              cx="340"
+              cy="340"
+              r="220"
+              stroke="rgba(59, 130, 246, 0.2)"
+              strokeWidth="1"
+              strokeDasharray="16 24"
+            />
+            <circle cx="340" cy="50" r="4" fill="#22d3ee" />
+            <circle cx="560" cy="340" r="3.5" fill="#3b82f6" />
+          </svg>
+        </div>
       </div>
     </div>
   );
