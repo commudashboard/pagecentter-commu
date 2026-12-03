@@ -1,0 +1,131 @@
+import { prisma } from "@/lib/db";
+
+export interface PortalSiteSetting {
+  id: string;
+  siteTitle: string;
+  heroBadge: string;
+  heroHeadline: string;
+  heroSubtitle: string;
+  announcementText: string;
+  announcementVisible: boolean;
+  projectsTitle: string;
+  projectsSubtitle: string;
+  galleryTitle: string;
+  gallerySubtitle: string;
+  footerText: string;
+}
+
+export interface PortalProjectLink {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  iconKey: string;
+  badgeText: string | null;
+  sortOrder: number;
+  isVisible: boolean;
+  openInNewTab: boolean;
+}
+
+export interface PortalShowcaseItem {
+  id: string;
+  title: string;
+  caption: string;
+  category: string;
+  imageUrl: string;
+  sortOrder: number;
+  isVisible: boolean;
+}
+
+export interface PortalData {
+  settings: PortalSiteSetting;
+  links: PortalProjectLink[];
+  showcase: PortalShowcaseItem[];
+}
+
+export const DEFAULT_PORTAL_SITE_SETTING: PortalSiteSetting = {
+  id: "default",
+  siteTitle: "Communication_center",
+  heroBadge: "INTERNAL COMMUNICATION COMMAND HUB",
+  heroHeadline: "ศูนย์กลางการสื่อสารและระบบงานของทีม",
+  heroSubtitle:
+    "รวมทางลัดสู่ระบบงานสำคัญ ประกาศข่าวสาร และผลงานของทีม Communication Center ไว้ในจุดเดียว",
+  announcementText:
+    "ยินดีต้อนรับสู่พอร์ทัล Communication_center — สามารถปรับปรุงลิงก์และภาพผลงานได้ที่หน้า Admin",
+  announcementVisible: true,
+  projectsTitle: "ระบบงานและลิงก์เชื่อมต่อ",
+  projectsSubtitle: "เข้าถึงเครื่องมือและระบบงานภายในของทีมได้อย่างรวดเร็ว",
+  galleryTitle: "ผลงานของทีม",
+  gallerySubtitle:
+    "ภาพรวมภารกิจ กิจกรรม และความสำเร็จของทีม Communication Center",
+  footerText: "Communication_center · Internal Team Operations Portal",
+};
+
+/**
+ * Fetches public portal settings, visible project links, and visible showcase items
+ * sorted by `sortOrder`, safely falling back to defaults when `SiteSetting` is missing.
+ */
+export async function getPortalData(): Promise<PortalData> {
+  const [settingsRow, linkRows, showcaseRows] = await Promise.all([
+    prisma.siteSetting.findUnique({ where: { id: "default" } }),
+    prisma.projectLink.findMany({
+      where: { isVisible: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    }),
+    prisma.showcaseItem.findMany({
+      where: { isVisible: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    }),
+  ]);
+
+  const settings: PortalSiteSetting = settingsRow
+    ? {
+        id: settingsRow.id,
+        siteTitle: settingsRow.siteTitle,
+        heroBadge: settingsRow.heroBadge,
+        heroHeadline: settingsRow.heroHeadline,
+        heroSubtitle: settingsRow.heroSubtitle,
+        announcementText: settingsRow.announcementText,
+        announcementVisible: settingsRow.announcementVisible,
+        projectsTitle: settingsRow.projectsTitle,
+        projectsSubtitle: settingsRow.projectsSubtitle,
+        galleryTitle: settingsRow.galleryTitle,
+        gallerySubtitle: settingsRow.gallerySubtitle,
+        footerText: settingsRow.footerText,
+      }
+    : DEFAULT_PORTAL_SITE_SETTING;
+
+  const links: PortalProjectLink[] = linkRows
+    .filter((link) => link.isVisible)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((link) => ({
+      id: link.id,
+      title: link.title,
+      description: link.description,
+      url: link.url,
+      iconKey: link.iconKey,
+      badgeText: link.badgeText,
+      sortOrder: link.sortOrder,
+      isVisible: link.isVisible,
+      openInNewTab: link.openInNewTab,
+    }));
+
+  const showcase: PortalShowcaseItem[] = showcaseRows
+    .filter((item) => item.isVisible)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((item) => ({
+      id: item.id,
+      title: item.title,
+      caption: item.caption,
+      category: item.category,
+      imageUrl: item.imageUrl,
+      sortOrder: item.sortOrder,
+      isVisible: item.isVisible,
+    }));
+
+  return {
+    settings,
+    links,
+    showcase,
+  };
+}
