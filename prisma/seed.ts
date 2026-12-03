@@ -37,7 +37,7 @@ const INITIAL_PROJECT_LINKS = [
     description:
       "แจ้งเหตุขัดข้องหรือขอรับการสนับสนุนด้านอุปกรณ์ห้องประชุมและระบบสื่อสาร (สามารถอัปเดตลิงก์จริงได้ในหน้า Admin)",
     url: "#conference-report",
-    iconKey: "MonitorAlert",
+    iconKey: "MonitorCog",
     badgeText: "รอตั้งค่าลิงก์ในหน้า Admin",
     sortOrder: 2,
     isVisible: true,
