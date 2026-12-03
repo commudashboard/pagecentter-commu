@@ -39,9 +39,75 @@ const {
   const cookiesMap = new Map<string, string>();
   const verifySpy = vi.fn();
   let sessionSeq = 1;
-  let rateSeq = 1;
 
   const prismaObj = {
+    $queryRaw: vi.fn(
+      async (strings: TemplateStringsArray, ...values: unknown[]) => {
+        const sqlText = strings.join("?");
+        if (!sqlText.includes('INSERT INTO "LoginRateLimit"')) {
+          throw new Error(`Unexpected $queryRaw SQL: ${sqlText}`);
+        }
+        const id = String(values[0]);
+        const key = String(values[1]);
+        const now = values[2] as Date;
+        const windowCutoff = values[6] as Date;
+        const maxAttempts = Number(values[14]);
+        const lockoutUntilTarget = values[15] as Date;
+
+        const existing = rateLimits.get(key);
+        if (!existing) {
+          const created: FakeRateLimit = {
+            id,
+            key,
+            attempts: 1,
+            windowStart: now,
+            lockedUntil: null,
+            updatedAt: now,
+          };
+          rateLimits.set(key, created);
+          return [{ attempts: created.attempts, lockedUntil: created.lockedUntil }];
+        }
+
+        if (
+          existing.lockedUntil !== null &&
+          existing.lockedUntil.getTime() > now.getTime()
+        ) {
+          const kept: FakeRateLimit = { ...existing, updatedAt: now };
+          rateLimits.set(key, kept);
+          return [{ attempts: kept.attempts, lockedUntil: kept.lockedUntil }];
+        }
+
+        const lockExpired =
+          existing.lockedUntil !== null &&
+          existing.lockedUntil.getTime() <= now.getTime();
+        const windowExpired =
+          existing.windowStart.getTime() <= windowCutoff.getTime();
+
+        if (lockExpired || windowExpired) {
+          const reset: FakeRateLimit = {
+            ...existing,
+            attempts: 1,
+            windowStart: now,
+            lockedUntil: null,
+            updatedAt: now,
+          };
+          rateLimits.set(key, reset);
+          return [{ attempts: reset.attempts, lockedUntil: reset.lockedUntil }];
+        }
+
+        const nextAttempts = existing.attempts + 1;
+        const lockedUntil =
+          nextAttempts >= maxAttempts ? lockoutUntilTarget : null;
+        const updated: FakeRateLimit = {
+          ...existing,
+          attempts: nextAttempts,
+          lockedUntil,
+          updatedAt: now,
+        };
+        rateLimits.set(key, updated);
+        return [{ attempts: updated.attempts, lockedUntil: updated.lockedUntil }];
+      },
+    ),
     adminUser: {
       findUnique: vi.fn(
         async ({
@@ -144,89 +210,6 @@ const {
             if (row) rows.push({ ...row });
           }
           return rows;
-        },
-      ),
-      findUnique: vi.fn(async ({ where }: { where: { key: string } }) => {
-        const row = rateLimits.get(where.key);
-        return row ? { ...row } : null;
-      }),
-      upsert: vi.fn(
-        async ({
-          where,
-          create,
-          update,
-        }: {
-          where: { key: string };
-          create: {
-            key: string;
-            attempts: number;
-            windowStart: Date;
-            lockedUntil: Date | null;
-          };
-          update: {
-            attempts?: number | { increment: number };
-            windowStart?: Date;
-            lockedUntil?: Date | null;
-          };
-        }) => {
-          const existing = rateLimits.get(where.key);
-          if (!existing) {
-            const created: FakeRateLimit = {
-              id: `rl_${rateSeq++}`,
-              key: create.key,
-              attempts: create.attempts,
-              windowStart: create.windowStart,
-              lockedUntil: create.lockedUntil,
-              updatedAt: new Date(),
-            };
-            rateLimits.set(where.key, created);
-            return { ...created };
-          }
-          const nextAttempts =
-            typeof update.attempts === "object" &&
-            "increment" in update.attempts
-              ? existing.attempts + update.attempts.increment
-              : (update.attempts ?? existing.attempts);
-          const updated: FakeRateLimit = {
-            ...existing,
-            attempts: nextAttempts,
-            windowStart: update.windowStart ?? existing.windowStart,
-            lockedUntil:
-              update.lockedUntil !== undefined
-                ? update.lockedUntil
-                : existing.lockedUntil,
-            updatedAt: new Date(),
-          };
-          rateLimits.set(where.key, updated);
-          return { ...updated };
-        },
-      ),
-      update: vi.fn(
-        async ({
-          where,
-          data,
-        }: {
-          where: { key: string };
-          data: {
-            attempts?: number;
-            windowStart?: Date;
-            lockedUntil?: Date | null;
-          };
-        }) => {
-          const existing = rateLimits.get(where.key);
-          if (!existing) throw new Error("Missing rate limit");
-          const updated: FakeRateLimit = {
-            ...existing,
-            attempts: data.attempts ?? existing.attempts,
-            windowStart: data.windowStart ?? existing.windowStart,
-            lockedUntil:
-              data.lockedUntil !== undefined
-                ? data.lockedUntil
-                : existing.lockedUntil,
-            updatedAt: new Date(),
-          };
-          rateLimits.set(where.key, updated);
-          return { ...updated };
         },
       ),
       deleteMany: vi.fn(
@@ -712,5 +695,27 @@ describe("Auth API routes (/api/auth/*)", () => {
       { checkCsrf: false },
     );
     expect(postNoCsrfOpt instanceof NextResponse).toBe(false);
+  });
+
+  test("POST /api/auth/login stores 'unknown' for malformed/oversized IP headers in session", async () => {
+    const res = await loginPost(
+      new Request("http://localhost:3000/api/auth/login", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          "x-real-ip": `${"bad-ip-".repeat(20)}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          username: "admin",
+          password: "InitialStrong#123",
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    const createdSession = Array.from(sessionsStore.values())[0];
+    expect(createdSession?.ipAddress).toBe("unknown");
   });
 });
