@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String         @id @default(cuid())
+  username     String         @unique
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  sessions     AdminSession[]
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+model LoginRateLimit {
+  id          String    @id @default(cuid())
+  key         String    @unique
+  attempts    Int       @default(0)
+  windowStart DateTime
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
+model SiteSetting {
+  id                  String   @id @default("default")
+  siteTitle           String
+  heroBadge           String
+  heroHeadline        String
+  heroSubtitle        String
+  announcementText    String
+  announcementVisible Boolean  @default(false)
+  projectsTitle       String
+  projectsSubtitle    String
+  galleryTitle        String
+  gallerySubtitle     String
+  footerText          String
+  updatedAt           DateTime @updatedAt
+}
+
+model ProjectLink {
+  id           String   @id @default(cuid())
+  title        String
+  description  String
+  url          String
+  iconKey      String   @default("Globe")
+  badgeText    String?
+  sortOrder    Int      @default(0)
+  isVisible    Boolean  @default(true)
+  openInNewTab Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([sortOrder])
+}
+
+model ShowcaseItem {
+  id         String   @id @default(cuid())
+  title      String
+  caption    String
+  category   String
+  imageUrl   String
+  storageKey String?
+  sortOrder  Int      @default(0)
+  isVisible  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([sortOrder])
+}
