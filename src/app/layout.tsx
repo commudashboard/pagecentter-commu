@@ -1,11 +1,30 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans_Thai, Space_Grotesk } from "next/font/google";
+import {
+  IBM_Plex_Sans_Thai,
+  Instrument_Serif,
+  Noto_Serif_Thai,
+  Space_Grotesk,
+} from "next/font/google";
 import "./globals.css";
 
 const ibmPlexSansThai = IBM_Plex_Sans_Thai({
   subsets: ["thai", "latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-ibm-thai",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-editorial-latin",
+  display: "swap",
+});
+
+const notoSerifThai = Noto_Serif_Thai({
+  subsets: ["thai", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-editorial-thai",
   display: "swap",
 });
 
@@ -19,7 +38,7 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: "Communication_center | ศูนย์กลางการสื่อสารและระบบงานของทีม",
   description:
-    "Internal Communication Command Hub — รวมทางลัดระบบงานสำคัญ ประกาศข่าวสาร และผลงานของทีม Communication Center",
+    "Internal Communication Portal — รวมทางลัดระบบงานสำคัญ เครื่องมือเชื่อมต่อ ประกาศข่าวสาร และผลงานของทีม Communication Center",
 };
 
 export default function RootLayout({
@@ -30,7 +49,7 @@ export default function RootLayout({
   return (
     <html
       lang="th"
-      className={`${ibmPlexSansThai.variable} ${spaceGrotesk.variable} scroll-smooth`}
+      className={`${ibmPlexSansThai.variable} ${instrumentSerif.variable} ${notoSerifThai.variable} ${spaceGrotesk.variable} scroll-smooth`}
     >
       <body className="min-h-screen font-sans antialiased">{children}</body>
     </html>
