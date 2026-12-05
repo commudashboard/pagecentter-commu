@@ -6,9 +6,10 @@ import { Radio, ShieldCheck } from "lucide-react";
 
 interface NavbarProps {
   siteTitle: string;
+  showVideoNav?: boolean;
 }
 
-const NAV_LINKS = [
+const BASE_NAV_LINKS = [
   { href: "#top", label: "หน้าแรก" },
   { href: "#projects", label: "ระบบงาน" },
   { href: "#showcase", label: "ผลงานทีม" },
@@ -17,8 +18,18 @@ const NAV_LINKS = [
 
 export const NAVBAR_COLLAPSE_SCROLL_Y = 24;
 
-export function Navbar({ siteTitle }: NavbarProps) {
+export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
+
+  const navLinks = showVideoNav
+    ? [
+        BASE_NAV_LINKS[0],
+        BASE_NAV_LINKS[1],
+        { href: "#video", label: "วิดีโอ" },
+        BASE_NAV_LINKS[2],
+        BASE_NAV_LINKS[3],
+      ]
+    : BASE_NAV_LINKS;
 
   useEffect(() => {
     const syncScrollState = () => {
@@ -76,7 +87,7 @@ export function Navbar({ siteTitle }: NavbarProps) {
           aria-label="เมนูหลักพอร์ทัล"
           className="hidden items-center gap-1 md:flex"
         >
-          {NAV_LINKS.map((item) => (
+          {navLinks.map((item) => (
             <a
               key={item.href}
               href={item.href}
@@ -104,7 +115,7 @@ export function Navbar({ siteTitle }: NavbarProps) {
         aria-label="เมนูนำทางด่วน"
         className="flex items-center justify-center gap-1 border-t border-[#E5E1E5]/80 bg-[#FAF9FB]/95 px-3 py-1.5 md:hidden"
       >
-        {NAV_LINKS.map((item) => (
+        {navLinks.map((item) => (
           <a
             key={item.href}
             href={item.href}
