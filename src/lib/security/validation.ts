@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAllowedFeaturedVideoUrl } from "@/lib/media/cloudinary-video";
 
 export const ALLOWED_ICON_KEYS = [
   "CalendarClock",
@@ -168,6 +169,15 @@ export const updateShowcaseSchema = z
     message: nonEmptyPatchMessage,
   });
 
+export const featuredVideoUrlSchema = z
+  .string()
+  .trim()
+  .max(2048, "URL วิดีโอยาวเกินกำหนด")
+  .refine(isAllowedFeaturedVideoUrl, {
+    message:
+      "กรุณาวางลิงก์วิดีโอจาก Cloudinary (https://res.cloudinary.com/.../video/upload/...) เท่านั้น",
+  });
+
 export const updateSettingsSchema = z
   .object({
     siteTitle: z.string().trim().min(1, "กรุณากรอกชื่อเว็บไซต์").max(120).optional(),
@@ -181,6 +191,12 @@ export const updateSettingsSchema = z
     galleryTitle: z.string().trim().min(1, "กรุณากรอกหัวข้อส่วนผลงาน").max(120).optional(),
     gallerySubtitle: z.string().trim().max(300).optional(),
     footerText: z.string().trim().max(300).optional(),
+    featuredVideoEnabled: z.boolean().optional(),
+    featuredVideoUrl: featuredVideoUrlSchema.optional(),
+    featuredVideoEyebrow: z.string().trim().max(120).optional(),
+    featuredVideoTitle: z.string().trim().max(120).optional(),
+    featuredVideoCaption: z.string().trim().max(400).optional(),
+    featuredVideoLoop: z.boolean().optional(),
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
