@@ -47,6 +47,12 @@ export default async function AdminPage() {
         galleryTitle: settingsRow.galleryTitle,
         gallerySubtitle: settingsRow.gallerySubtitle,
         footerText: settingsRow.footerText,
+        featuredVideoEnabled: settingsRow.featuredVideoEnabled,
+        featuredVideoUrl: settingsRow.featuredVideoUrl,
+        featuredVideoEyebrow: settingsRow.featuredVideoEyebrow,
+        featuredVideoTitle: settingsRow.featuredVideoTitle,
+        featuredVideoCaption: settingsRow.featuredVideoCaption,
+        featuredVideoLoop: settingsRow.featuredVideoLoop,
         updatedAt: settingsRow.updatedAt.toISOString(),
       }
     : DEFAULT_SITE_SETTINGS;

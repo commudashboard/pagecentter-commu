@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { hasConfiguredFeaturedVideoUrl } from "@/lib/media/cloudinary-video";
 
 export interface PortalSiteSetting {
   id: string;
@@ -13,6 +14,12 @@ export interface PortalSiteSetting {
   galleryTitle: string;
   gallerySubtitle: string;
   footerText: string;
+  featuredVideoEnabled: boolean;
+  featuredVideoUrl: string;
+  featuredVideoEyebrow: string;
+  featuredVideoTitle: string;
+  featuredVideoCaption: string;
+  featuredVideoLoop: boolean;
 }
 
 export interface PortalProjectLink {
@@ -59,7 +66,29 @@ export const DEFAULT_PORTAL_SITE_SETTING: PortalSiteSetting = {
   gallerySubtitle:
     "ภาพรวมภารกิจ กิจกรรม และความสำเร็จของทีม Communication Center",
   footerText: "Communication_center · Internal Team Operations Portal",
+  featuredVideoEnabled: false,
+  featuredVideoUrl: "",
+  featuredVideoEyebrow: "FEATURED MOTION",
+  featuredVideoTitle: "",
+  featuredVideoCaption: "",
+  featuredVideoLoop: true,
 };
+
+/**
+ * Returns true only when the Featured Video section is explicitly enabled and
+ * configured with a non-empty allowlisted video URL.
+ */
+export function hasActiveFeaturedVideo(
+  settings: Pick<
+    PortalSiteSetting,
+    "featuredVideoEnabled" | "featuredVideoUrl"
+  >,
+): boolean {
+  return (
+    settings.featuredVideoEnabled &&
+    hasConfiguredFeaturedVideoUrl(settings.featuredVideoUrl)
+  );
+}
 
 /**
  * Fetches public portal settings, visible project links, and visible showcase items
@@ -92,6 +121,12 @@ export async function getPortalData(): Promise<PortalData> {
         galleryTitle: settingsRow.galleryTitle,
         gallerySubtitle: settingsRow.gallerySubtitle,
         footerText: settingsRow.footerText,
+        featuredVideoEnabled: settingsRow.featuredVideoEnabled,
+        featuredVideoUrl: settingsRow.featuredVideoUrl,
+        featuredVideoEyebrow: settingsRow.featuredVideoEyebrow,
+        featuredVideoTitle: settingsRow.featuredVideoTitle,
+        featuredVideoCaption: settingsRow.featuredVideoCaption,
+        featuredVideoLoop: settingsRow.featuredVideoLoop,
       }
     : DEFAULT_PORTAL_SITE_SETTING;
 

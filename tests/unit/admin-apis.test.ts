@@ -43,6 +43,12 @@ interface FakeSiteSetting {
   galleryTitle: string;
   gallerySubtitle: string;
   footerText: string;
+  featuredVideoEnabled: boolean;
+  featuredVideoUrl: string;
+  featuredVideoEyebrow: string;
+  featuredVideoTitle: string;
+  featuredVideoCaption: string;
+  featuredVideoLoop: boolean;
   updatedAt: Date;
 }
 
@@ -904,5 +910,41 @@ describe("Admin CRUD & Upload API routes (/api/admin/*)", () => {
     };
     expect(patchedBody.settings.heroHeadline).toBe("ศูนย์ปฏิบัติการสื่อสารอัปเดต");
     expect(patchedBody.settings.announcementVisible).toBe(false);
+
+    const videoPatchRes = await settingsPatch(
+      new Request("http://localhost:3000/api/admin/settings", {
+        method: "PATCH",
+        headers: sameOriginHeaders({ "content-type": "application/json" }),
+        body: JSON.stringify({
+          featuredVideoEnabled: true,
+          featuredVideoUrl:
+            "https://res.cloudinary.com/demo/video/upload/v1/reel.mp4",
+          featuredVideoTitle: "ไฮไลต์ทีม",
+          featuredVideoLoop: false,
+        }),
+      }),
+    );
+    expect(videoPatchRes.status).toBe(200);
+    const videoPatchedBody = (await videoPatchRes.json()) as {
+      settings: FakeSiteSetting;
+    };
+    expect(videoPatchedBody.settings.featuredVideoEnabled).toBe(true);
+    expect(videoPatchedBody.settings.featuredVideoUrl).toBe(
+      "https://res.cloudinary.com/demo/video/upload/v1/reel.mp4",
+    );
+    expect(videoPatchedBody.settings.featuredVideoTitle).toBe("ไฮไลต์ทีม");
+    expect(videoPatchedBody.settings.featuredVideoLoop).toBe(false);
+    expect(videoPatchedBody.settings.featuredVideoEyebrow).toBe("FEATURED MOTION");
+
+    const invalidVideoRes = await settingsPatch(
+      new Request("http://localhost:3000/api/admin/settings", {
+        method: "PATCH",
+        headers: sameOriginHeaders({ "content-type": "application/json" }),
+        body: JSON.stringify({
+          featuredVideoUrl: "https://evil.example/a.mp4",
+        }),
+      }),
+    );
+    expect(invalidVideoRes.status).toBe(400);
   });
 });

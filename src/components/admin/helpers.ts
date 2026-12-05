@@ -49,6 +49,12 @@ export interface SiteSettingDto {
   galleryTitle: string;
   gallerySubtitle: string;
   footerText: string;
+  featuredVideoEnabled: boolean;
+  featuredVideoUrl: string;
+  featuredVideoEyebrow: string;
+  featuredVideoTitle: string;
+  featuredVideoCaption: string;
+  featuredVideoLoop: boolean;
   updatedAt: string;
 }
 
@@ -84,6 +90,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingDto = {
   gallerySubtitle:
     "ภาพรวมภารกิจ กิจกรรม และความสำเร็จของทีม Communication Center",
   footerText: "Communication_center · Internal Team Operations Portal",
+  featuredVideoEnabled: false,
+  featuredVideoUrl: "",
+  featuredVideoEyebrow: "FEATURED MOTION",
+  featuredVideoTitle: "",
+  featuredVideoCaption: "",
+  featuredVideoLoop: true,
   updatedAt: "",
 };
 

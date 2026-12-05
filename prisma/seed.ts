@@ -19,6 +19,12 @@ const DEFAULT_SITE_SETTING = {
   gallerySubtitle:
     "ภาพรวมภารกิจ กิจกรรม และความสำเร็จของทีม Communication Center",
   footerText: "Communication_center · Internal Team Operations Portal",
+  featuredVideoEnabled: false,
+  featuredVideoUrl: "",
+  featuredVideoEyebrow: "FEATURED MOTION",
+  featuredVideoTitle: "",
+  featuredVideoCaption: "",
+  featuredVideoLoop: true,
 };
 
 const INITIAL_PROJECT_LINKS = [

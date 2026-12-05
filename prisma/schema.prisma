@@ -52,6 +52,12 @@ model SiteSetting {
   galleryTitle        String
   gallerySubtitle     String
   footerText          String
+  featuredVideoEnabled Boolean  @default(false)
+  featuredVideoUrl     String   @default("")
+  featuredVideoEyebrow String   @default("FEATURED MOTION")
+  featuredVideoTitle   String   @default("")
+  featuredVideoCaption String   @default("")
+  featuredVideoLoop    Boolean  @default(true)
   updatedAt           DateTime @updatedAt
 }
 

@@ -27,6 +27,7 @@ vi.mock("@/lib/db", () => ({
 import {
   DEFAULT_PORTAL_SITE_SETTING,
   getPortalData,
+  hasActiveFeaturedVideo,
 } from "@/lib/portal-data";
 
 describe("getPortalData", () => {
@@ -47,6 +48,12 @@ describe("getPortalData", () => {
     expect(data.settings.siteTitle).toBe("Communication_center");
     expect(data.settings.projectsTitle).toBe("ระบบงานและลิงก์เชื่อมต่อ");
     expect(data.settings.galleryTitle).toBe("ผลงานของทีม");
+    expect(data.settings.featuredVideoEnabled).toBe(false);
+    expect(data.settings.featuredVideoUrl).toBe("");
+    expect(data.settings.featuredVideoEyebrow).toBe("FEATURED MOTION");
+    expect(data.settings.featuredVideoTitle).toBe("");
+    expect(data.settings.featuredVideoCaption).toBe("");
+    expect(data.settings.featuredVideoLoop).toBe(true);
     expect(data.links).toEqual([]);
     expect(data.showcase).toEqual([]);
 
@@ -79,6 +86,13 @@ describe("getPortalData", () => {
       galleryTitle: "แกลเลอรีทีม",
       gallerySubtitle: "คำอธิบายแกลเลอรี",
       footerText: "Communication_center Footer",
+      featuredVideoEnabled: true,
+      featuredVideoUrl:
+        "https://res.cloudinary.com/demo/video/upload/v1/team-reel.mp4",
+      featuredVideoEyebrow: "MOTION REEL",
+      featuredVideoTitle: "วิดีโอแนะนำทีม",
+      featuredVideoCaption: "คำอธิบายวิดีโอ",
+      featuredVideoLoop: false,
       updatedAt: now,
     });
 
@@ -168,6 +182,14 @@ describe("getPortalData", () => {
 
     expect(data.settings.heroHeadline).toBe("หัวข้อทดสอบ");
     expect(data.settings.announcementVisible).toBe(false);
+    expect(data.settings.featuredVideoEnabled).toBe(true);
+    expect(data.settings.featuredVideoUrl).toBe(
+      "https://res.cloudinary.com/demo/video/upload/v1/team-reel.mp4",
+    );
+    expect(data.settings.featuredVideoEyebrow).toBe("MOTION REEL");
+    expect(data.settings.featuredVideoTitle).toBe("วิดีโอแนะนำทีม");
+    expect(data.settings.featuredVideoCaption).toBe("คำอธิบายวิดีโอ");
+    expect(data.settings.featuredVideoLoop).toBe(false);
 
     expect(data.links.map((item) => item.id)).toEqual(["link-1", "link-3"]);
     expect(data.links.every((item) => item.isVisible)).toBe(true);
@@ -176,5 +198,34 @@ describe("getPortalData", () => {
     expect(data.showcase.map((item) => item.id)).toEqual(["show-1", "show-2"]);
     expect(data.showcase.every((item) => item.isVisible)).toBe(true);
     expect(data.showcase.map((item) => item.sortOrder)).toEqual([1, 2]);
+  });
+
+  test("hasActiveFeaturedVideo returns true only when enabled and URL passes allowlist", () => {
+    expect(
+      hasActiveFeaturedVideo({
+        featuredVideoEnabled: false,
+        featuredVideoUrl:
+          "https://res.cloudinary.com/demo/video/upload/v1/team-reel.mp4",
+      }),
+    ).toBe(false);
+    expect(
+      hasActiveFeaturedVideo({
+        featuredVideoEnabled: true,
+        featuredVideoUrl: "",
+      }),
+    ).toBe(false);
+    expect(
+      hasActiveFeaturedVideo({
+        featuredVideoEnabled: true,
+        featuredVideoUrl: "https://evil.example/video.mp4",
+      }),
+    ).toBe(false);
+    expect(
+      hasActiveFeaturedVideo({
+        featuredVideoEnabled: true,
+        featuredVideoUrl:
+          "https://res.cloudinary.com/demo/video/upload/v1/team-reel.mp4",
+      }),
+    ).toBe(true);
   });
 });
