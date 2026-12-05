@@ -95,6 +95,31 @@ describe("cloudinary-video helper and CSP contract", () => {
         "https://res.cloudinary.com/demo/video/upload/v1/clip",
       ),
     ).toBe("https://res.cloudinary.com/demo/video/upload/so_0,f_auto,q_auto/v1/clip.jpg");
+
+    // Replaces explicit video format transforms (f_mp4) so Cloudinary returns an image poster, not video bytes
+    expect(
+      buildCloudinaryPosterUrl(
+        "https://res.cloudinary.com/demo/video/upload/f_mp4,q_auto/v1/intro.mp4",
+      ),
+    ).toBe(
+      "https://res.cloudinary.com/demo/video/upload/so_0,f_auto,q_auto/v1/intro.jpg",
+    );
+
+    // Does not mistake a versionless filename like q_and_a.mp4 for a q_* transform segment
+    expect(
+      buildCloudinaryPlaybackUrl(
+        "https://res.cloudinary.com/demo/video/upload/q_and_a.mp4",
+      ),
+    ).toBe(
+      "https://res.cloudinary.com/demo/video/upload/f_auto,q_auto/q_and_a.mp4",
+    );
+    expect(
+      buildCloudinaryPosterUrl(
+        "https://res.cloudinary.com/demo/video/upload/q_and_a.mp4",
+      ),
+    ).toBe(
+      "https://res.cloudinary.com/demo/video/upload/so_0,f_auto,q_auto/q_and_a.jpg",
+    );
   });
 
   test("updateSettingsSchema accepts featured video fields and rejects disallowed video URLs", () => {

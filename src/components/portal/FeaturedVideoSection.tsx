@@ -72,6 +72,33 @@ export function shouldAutoplayVideo(state: VideoAutoplayState): boolean {
   );
 }
 
+/**
+ * Keeps SSR and above-the-fold initial paint at `preload="none"`, then switches
+ * to `metadata` (under reduced motion) or `auto` once the viewport preload observer
+ * or user interaction begins loading the video source.
+ */
+export function resolveVideoPreloadMode(state: {
+  shouldLoadSource: boolean;
+  prefersReducedMotion: boolean;
+}): "none" | "metadata" | "auto" {
+  if (!state.shouldLoadSource) {
+    return "none";
+  }
+  return state.prefersReducedMotion ? "metadata" : "auto";
+}
+
+/**
+ * Returns true when an explicit user Play, Unmute, or Retry action is waiting
+ * for the `<video>` element to mount with its source attached.
+ */
+export function shouldTriggerDeferredPlay(state: {
+  pendingManualPlay: boolean;
+  shouldLoadSource: boolean;
+  hasError: boolean;
+}): boolean {
+  return state.pendingManualPlay && state.shouldLoadSource && !state.hasError;
+}
+
 export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
   const media = resolveFeaturedVideoMedia(settings);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -88,7 +115,7 @@ export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
   const [hasEnded, setHasEnded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
-  const pendingPlayAfterLoadRef = useRef(false);
+  const [pendingManualPlay, setPendingManualPlay] = useState(false);
 
   const activePlaybackUrl = media.active ? media.playbackUrl : "";
 
@@ -198,6 +225,33 @@ export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
     reloadNonce,
   ]);
 
+  useEffect(() => {
+    if (
+      !shouldTriggerDeferredPlay({
+        pendingManualPlay,
+        shouldLoadSource,
+        hasError,
+      })
+    ) {
+      return;
+    }
+
+    const video = videoRef.current;
+    if (!video) {
+      return;
+    }
+
+    setPendingManualPlay(false);
+    setIsBuffering(video.readyState < 3);
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      void playPromise.catch(() => {
+        setIsPlaying(false);
+        setIsBuffering(false);
+      });
+    }
+  }, [pendingManualPlay, shouldLoadSource, hasError, reloadNonce]);
+
   if (!media.active) {
     return null;
   }
@@ -235,10 +289,10 @@ export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
     }
 
     if (!shouldLoadSource) {
-      pendingPlayAfterLoadRef.current = true;
       setUserPaused(false);
       setHasEnded(false);
       setShouldLoadSource(true);
+      setPendingManualPlay(true);
       setIsBuffering(true);
       return;
     }
@@ -272,9 +326,9 @@ export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
     }
 
     if (!nextMuted && !shouldLoadSource) {
-      pendingPlayAfterLoadRef.current = true;
       setUserPaused(false);
       setShouldLoadSource(true);
+      setPendingManualPlay(true);
       setIsBuffering(true);
       return;
     }
@@ -286,13 +340,13 @@ export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
   }
 
   function handleRetryLoad() {
-    pendingPlayAfterLoadRef.current = !prefersReducedMotion;
     setHasError(false);
     setHasEnded(false);
     setUserPaused(false);
     setIsVideoReady(false);
     setIsBuffering(true);
     setShouldLoadSource(true);
+    setPendingManualPlay(true);
     setReloadNonce((prev) => prev + 1);
   }
 
@@ -356,15 +410,17 @@ export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
                 muted={isMuted}
                 playsInline
                 loop={settings.featuredVideoLoop}
-                preload="none"
+                preload={resolveVideoPreloadMode({
+                  shouldLoadSource,
+                  prefersReducedMotion,
+                })}
                 aria-label={title || "วิดีโอนำเสนอผลงานทีม"}
+                onLoadedMetadata={() => {
+                  setIsBuffering(false);
+                }}
                 onLoadedData={() => {
                   setIsVideoReady(true);
                   setIsBuffering(false);
-                  if (pendingPlayAfterLoadRef.current) {
-                    pendingPlayAfterLoadRef.current = false;
-                    triggerPlayNow();
-                  }
                 }}
                 onCanPlay={() => {
                   setIsVideoReady(true);

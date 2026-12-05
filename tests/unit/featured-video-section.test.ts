@@ -4,7 +4,9 @@ import { describe, expect, test } from "vitest";
 import {
   FeaturedVideoSection,
   resolveFeaturedVideoMedia,
+  resolveVideoPreloadMode,
   shouldAutoplayVideo,
+  shouldTriggerDeferredPlay,
 } from "@/components/portal/FeaturedVideoSection";
 import { Navbar } from "@/components/portal/Navbar";
 import { DEFAULT_PORTAL_SITE_SETTING } from "@/lib/portal-data";
@@ -125,6 +127,62 @@ describe("FeaturedVideoSection and Navbar conditional #video link", () => {
         prefersReducedMotion: false,
         userPaused: false,
         hasEnded: false,
+        hasError: true,
+      }),
+    ).toBe(false);
+  });
+
+  test("resolveVideoPreloadMode switches from none to auto/metadata once source loading begins and shouldTriggerDeferredPlay unblocks manual play/retry", () => {
+    expect(
+      resolveVideoPreloadMode({
+        shouldLoadSource: false,
+        prefersReducedMotion: false,
+      }),
+    ).toBe("none");
+    expect(
+      resolveVideoPreloadMode({
+        shouldLoadSource: false,
+        prefersReducedMotion: true,
+      }),
+    ).toBe("none");
+    expect(
+      resolveVideoPreloadMode({
+        shouldLoadSource: true,
+        prefersReducedMotion: false,
+      }),
+    ).toBe("auto");
+    expect(
+      resolveVideoPreloadMode({
+        shouldLoadSource: true,
+        prefersReducedMotion: true,
+      }),
+    ).toBe("metadata");
+
+    expect(
+      shouldTriggerDeferredPlay({
+        pendingManualPlay: true,
+        shouldLoadSource: true,
+        hasError: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldTriggerDeferredPlay({
+        pendingManualPlay: true,
+        shouldLoadSource: false,
+        hasError: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldTriggerDeferredPlay({
+        pendingManualPlay: false,
+        shouldLoadSource: true,
+        hasError: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldTriggerDeferredPlay({
+        pendingManualPlay: true,
+        shouldLoadSource: true,
         hasError: true,
       }),
     ).toBe(false);

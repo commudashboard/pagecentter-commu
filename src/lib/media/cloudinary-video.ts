@@ -5,6 +5,16 @@ const CLOUDINARY_VIDEO_PATH_RE = /^\/([A-Za-z0-9_-]+)\/video\/upload\/(.+)$/;
 const SIGNED_SEGMENT_RE = /^s--[A-Za-z0-9_-]+--(?:\/|$)/;
 const VIDEO_EXTENSION_RE = /\.(?:mp4|mov|webm|m4v|ogv)$/i;
 const MOV_EXTENSION_RE = /\.mov$/i;
+const VERSION_SEGMENT_RE = /^v\d+$/;
+const TRANSFORM_TOKEN_RE = /^[a-z]{1,3}_[^,/]+$/;
+const ALLOWED_IMAGE_FORMAT_TOKENS = new Set([
+  "f_auto",
+  "f_jpg",
+  "f_jpeg",
+  "f_webp",
+  "f_avif",
+  "f_png",
+]);
 
 interface ParsedCloudinaryVideo {
   url: URL;
@@ -71,15 +81,41 @@ function parseCloudinaryVideoUrl(raw: string): ParsedCloudinaryVideo | null {
   };
 }
 
-function getFirstPathSegment(rest: string): string {
+function parseLeadingTransformSegment(rest: string): {
+  isTransform: boolean;
+  tokens: string[];
+  remainder: string;
+} {
   const slashIndex = rest.indexOf("/");
-  return slashIndex === -1 ? rest : rest.slice(0, slashIndex);
+  if (slashIndex === -1) {
+    return { isTransform: false, tokens: [], remainder: rest };
+  }
+
+  const firstSegment = rest.slice(0, slashIndex);
+  const remainder = rest.slice(slashIndex + 1);
+  if (
+    !firstSegment ||
+    !remainder ||
+    VERSION_SEGMENT_RE.test(firstSegment) ||
+    firstSegment.includes(".")
+  ) {
+    return { isTransform: false, tokens: [], remainder: rest };
+  }
+
+  const tokens = firstSegment
+    .split(",")
+    .map((token) => token.trim())
+    .filter((token) => token.length > 0);
+
+  if (tokens.length === 0 || !tokens.every((token) => TRANSFORM_TOKEN_RE.test(token))) {
+    return { isTransform: false, tokens: [], remainder: rest };
+  }
+
+  return { isTransform: true, tokens, remainder };
 }
 
-function segmentHasTransformPrefix(segment: string, prefix: string): boolean {
-  return segment
-    .split(",")
-    .some((token) => token.trim().startsWith(prefix));
+function tokensHavePrefix(tokens: readonly string[], prefix: string): boolean {
+  return tokens.some((token) => token.startsWith(prefix));
 }
 
 function replaceLastSegmentExtension(
@@ -149,12 +185,12 @@ export function buildCloudinaryPlaybackUrl(rawUrl: string): string {
     return trimmed;
   }
 
-  const firstSegment = getFirstPathSegment(parsed.rest);
+  const leading = parseLeadingTransformSegment(parsed.rest);
   const missingTokens: string[] = [];
-  if (!segmentHasTransformPrefix(firstSegment, "f_")) {
+  if (!leading.isTransform || !tokensHavePrefix(leading.tokens, "f_")) {
     missingTokens.push("f_auto");
   }
-  if (!segmentHasTransformPrefix(firstSegment, "q_")) {
+  if (!leading.isTransform || !tokensHavePrefix(leading.tokens, "q_")) {
     missingTokens.push("q_auto");
   }
 
@@ -186,22 +222,51 @@ export function buildCloudinaryPosterUrl(rawUrl: string): string | undefined {
     return undefined;
   }
 
-  const firstSegment = getFirstPathSegment(parsed.rest);
-  const posterTokens: string[] = [];
-  if (!segmentHasTransformPrefix(firstSegment, "so_")) {
-    posterTokens.push("so_0");
-  }
-  if (!segmentHasTransformPrefix(firstSegment, "f_")) {
-    posterTokens.push("f_auto");
-  }
-  if (!segmentHasTransformPrefix(firstSegment, "q_")) {
-    posterTokens.push("q_auto");
-  }
+  const leading = parseLeadingTransformSegment(parsed.rest);
+  let transformedRest: string;
 
-  const transformedRest =
-    posterTokens.length > 0
-      ? `${posterTokens.join(",")}/${parsed.rest}`
-      : parsed.rest;
+  if (leading.isTransform) {
+    const hasVideoFormatToken = leading.tokens.some(
+      (token) =>
+        token.startsWith("f_") && !ALLOWED_IMAGE_FORMAT_TOKENS.has(token),
+    );
+
+    if (hasVideoFormatToken) {
+      const sanitized = leading.tokens.filter(
+        (token) =>
+          !token.startsWith("f_") || ALLOWED_IMAGE_FORMAT_TOKENS.has(token),
+      );
+      const merged: string[] = [];
+      if (!tokensHavePrefix(sanitized, "so_")) {
+        merged.push("so_0");
+      }
+      if (!tokensHavePrefix(sanitized, "f_")) {
+        merged.push("f_auto");
+      }
+      if (!tokensHavePrefix(sanitized, "q_")) {
+        merged.push("q_auto");
+      }
+      merged.push(...sanitized);
+      transformedRest = `${merged.join(",")}/${leading.remainder}`;
+    } else {
+      const posterTokens: string[] = [];
+      if (!tokensHavePrefix(leading.tokens, "so_")) {
+        posterTokens.push("so_0");
+      }
+      if (!tokensHavePrefix(leading.tokens, "f_")) {
+        posterTokens.push("f_auto");
+      }
+      if (!tokensHavePrefix(leading.tokens, "q_")) {
+        posterTokens.push("q_auto");
+      }
+      transformedRest =
+        posterTokens.length > 0
+          ? `${posterTokens.join(",")}/${parsed.rest}`
+          : parsed.rest;
+    }
+  } else {
+    transformedRest = `so_0,f_auto,q_auto/${parsed.rest}`;
+  }
 
   const posterRest = replaceLastSegmentExtension(
     transformedRest,
