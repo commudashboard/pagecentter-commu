@@ -9,6 +9,7 @@ import {
 } from "@/components/portal/ShowcaseLightbox";
 import {
   SHOWCASE_HOVER_PILL_LABEL,
+  shouldActivatePillOnFocus,
   TeamShowcaseSection,
 } from "@/components/portal/TeamShowcaseSection";
 
@@ -56,6 +57,11 @@ describe("ShowcaseLightbox", () => {
     expect(html).toContain("min-h-[48px]");
     expect(html).toContain("min-w-[48px]");
     expect(html).toContain("rounded-full");
+    expect(html).toContain("overflow-y-auto");
+    expect(html).toContain("max-h-[76dvh]");
+    expect(html).toContain("max-h-[46dvh]");
+    expect(html).toContain("w-auto max-w-full");
+    expect(html).toContain("max-h-[22dvh]");
   });
 
   test("TeamShowcaseSection renders accessible image trigger buttons, hover pill label contract, mobile hint, and lightbox cleanup", () => {
@@ -98,5 +104,37 @@ describe("ShowcaseLightbox", () => {
     expect(source).toContain("clearTimeout");
     expect(source).toContain("<ShowcaseLightbox");
     expect(source).toContain("APPLE_PILL_EXPAND_DELAY_MS");
+
+    const sourceButtons = source.match(/<button[\s\S]*?<\/button>/g) ?? [];
+    expect(sourceButtons.length).toBeGreaterThan(0);
+    for (const block of sourceButtons) {
+      expect(block).not.toContain("<motion.div");
+      expect(block).not.toContain("<div");
+    }
+
+    const renderedButtons = html.match(/<button[\s\S]*?<\/button>/g) ?? [];
+    expect(renderedButtons.length).toBe(2);
+    for (const block of renderedButtons) {
+      expect(block).not.toContain("<div");
+    }
+
+    expect(
+      shouldActivatePillOnFocus({
+        isFocusVisible: true,
+        suppressNextFocus: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldActivatePillOnFocus({
+        isFocusVisible: true,
+        suppressNextFocus: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldActivatePillOnFocus({
+        isFocusVisible: false,
+        suppressNextFocus: false,
+      }),
+    ).toBe(false);
   });
 });

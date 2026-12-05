@@ -150,7 +150,7 @@ export function ShowcaseLightbox({ item, onClose }: ShowcaseLightboxProps) {
           aria-describedby={
             captionText.length > 0 ? "showcase-lightbox-caption" : undefined
           }
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#141016]/82 p-4 backdrop-blur-md sm:gap-5 sm:p-6"
+          className="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-[#141016]/82 p-4 backdrop-blur-md sm:p-6"
         >
           <div
             ref={dialogContainerRef}
@@ -160,7 +160,7 @@ export function ShowcaseLightbox({ item, onClose }: ShowcaseLightboxProps) {
                 onClose();
               }
             }}
-            className="flex w-full max-w-5xl flex-col items-center gap-4 focus:outline-none sm:gap-5"
+            className="my-auto flex w-full max-w-5xl flex-col items-center gap-4 focus:outline-none sm:gap-5"
           >
             {/* Apple-inspired expanded media card */}
             <motion.div
@@ -169,19 +169,19 @@ export function ShowcaseLightbox({ item, onClose }: ShowcaseLightboxProps) {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="flex max-h-[76vh] w-full flex-col overflow-hidden rounded-[24px] border border-white/14 bg-[#1E1820] text-[#FAF9FB] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.72)] sm:rounded-[32px]"
+              className="flex max-h-[76dvh] w-full flex-col overflow-hidden rounded-[24px] border border-white/14 bg-[#1E1820] text-[#FAF9FB] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.72)] sm:rounded-[32px]"
             >
-              <div className="flex min-h-0 flex-1 items-center justify-center bg-[#141016] p-3 sm:p-5">
+              <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#141016] p-3 sm:p-5">
                 {/* Standard <img> supports /placeholders/*.svg, /api/uploads/*, and Vercel Blob URLs */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={item.resolvedImageSrc}
                   alt={item.title}
-                  className="max-h-[54vh] w-full rounded-[16px] object-contain"
+                  className="max-h-[46dvh] w-auto max-w-full rounded-[16px] object-contain"
                 />
               </div>
 
-              <div className="shrink-0 overflow-y-auto border-t border-white/10 bg-[#1E1820] px-5 py-4 sm:px-7 sm:py-5">
+              <div className="max-h-[22dvh] shrink-0 overflow-y-auto border-t border-white/10 bg-[#1E1820] px-5 py-4 sm:max-h-[24dvh] sm:px-7 sm:py-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-display text-xs font-semibold tracking-[0.08em] text-[#DFC4EB] uppercase">
                     {item.category}

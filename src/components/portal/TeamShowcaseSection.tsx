@@ -23,6 +23,17 @@ import {
 
 export const SHOWCASE_HOVER_PILL_LABEL = "คลิกเพื่อดูรูปภาพ";
 
+/**
+ * Returns true only when keyboard focus should reveal the hover pill
+ * (suppresses one restored focus event right after dismissing the Lightbox).
+ */
+export function shouldActivatePillOnFocus(state: {
+  isFocusVisible: boolean;
+  suppressNextFocus: boolean;
+}): boolean {
+  return state.isFocusVisible && !state.suppressNextFocus;
+}
+
 interface TeamShowcaseSectionProps {
   title: string;
   subtitle: string;
@@ -47,6 +58,7 @@ interface ShowcaseMediaCardProps {
   imageFirstOnDesktop: boolean;
   imageDirection: "left" | "right";
   prefersReducedMotion: boolean;
+  isLightboxOpen: boolean;
   onOpen: () => void;
 }
 
@@ -57,11 +69,13 @@ function ShowcaseMediaCard({
   imageFirstOnDesktop,
   imageDirection,
   prefersReducedMotion,
+  isLightboxOpen,
   onOpen,
 }: ShowcaseMediaCardProps) {
   const [isPillVisible, setIsPillVisible] = useState(false);
   const [isPillExpanded, setIsPillExpanded] = useState(false);
   const expandTimerRef = useRef<number | null>(null);
+  const suppressNextFocusPillRef = useRef(false);
 
   const clearExpandTimer = useCallback(() => {
     if (expandTimerRef.current !== null) {
@@ -75,6 +89,17 @@ function ShowcaseMediaCard({
       clearExpandTimer();
     };
   }, [clearExpandTimer]);
+
+  useEffect(() => {
+    if (isLightboxOpen) {
+      return;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      suppressNextFocusPillRef.current = false;
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [isLightboxOpen]);
 
   const activatePill = useCallback(() => {
     clearExpandTimer();
@@ -115,11 +140,13 @@ function ShowcaseMediaCard({
         <button
           type="button"
           onClick={() => {
+            suppressNextFocusPillRef.current = true;
             deactivatePill();
             onOpen();
           }}
           onPointerEnter={(event) => {
             if (event.pointerType !== "touch") {
+              suppressNextFocusPillRef.current = false;
               activatePill();
             }
           }}
@@ -129,15 +156,29 @@ function ShowcaseMediaCard({
             }
           }}
           onFocus={(event) => {
+            const suppressed = suppressNextFocusPillRef.current;
+            suppressNextFocusPillRef.current = false;
+
+            let isFocusVisible = true;
             try {
-              if (event.currentTarget.matches(":focus-visible")) {
-                activatePill();
-              }
+              isFocusVisible = event.currentTarget.matches(":focus-visible");
             } catch {
+              isFocusVisible = true;
+            }
+
+            if (
+              shouldActivatePillOnFocus({
+                isFocusVisible,
+                suppressNextFocus: suppressed,
+              })
+            ) {
               activatePill();
             }
           }}
-          onBlur={deactivatePill}
+          onBlur={() => {
+            suppressNextFocusPillRef.current = false;
+            deactivatePill();
+          }}
           aria-label={`${SHOWCASE_HOVER_PILL_LABEL}: ${item.title}`}
           className="relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-[18px] bg-[#2A222B] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
         >
@@ -171,10 +212,10 @@ function ShowcaseMediaCard({
           </span>
 
           {/* Apple-style two-stage hover/focus expanding frosted pill */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3">
+          <span className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3">
             <AnimatePresence>
               {isPillVisible && (
-                <motion.div
+                <motion.span
                   key={`pill-${item.id}`}
                   variants={pillContainerVariants}
                   initial="hidden"
@@ -208,10 +249,10 @@ function ShowcaseMediaCard({
                   >
                     <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
                   </span>
-                </motion.div>
+                </motion.span>
               )}
             </AnimatePresence>
-          </div>
+          </span>
         </button>
       </div>
     </motion.div>
@@ -313,6 +354,7 @@ export function TeamShowcaseSection({
                     imageFirstOnDesktop={imageFirstOnDesktop}
                     imageDirection={imageDirection}
                     prefersReducedMotion={prefersReducedMotion}
+                    isLightboxOpen={activeIndex !== null}
                     onOpen={() => setActiveIndex(index)}
                   />
 
