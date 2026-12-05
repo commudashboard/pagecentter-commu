@@ -292,9 +292,9 @@ export function TeamShowcaseSection({
   return (
     <section
       id="showcase"
-      className="relative scroll-mt-24 overflow-x-clip bg-[#FAF9FB] px-4 py-16 sm:px-6 sm:py-24 lg:px-10"
+      className="relative scroll-mt-24 overflow-x-clip bg-[#FAF9FB] px-4 py-16 sm:px-8 sm:py-24 lg:px-12 xl:px-16"
     >
-      <div className="mx-auto max-w-[1200px]">
+      <div className="mx-auto w-full max-w-[1440px]">
         <ScrollReveal className="mb-14 text-center sm:mb-20">
           <p className="mb-3 font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
             TEAM SHOWCASE

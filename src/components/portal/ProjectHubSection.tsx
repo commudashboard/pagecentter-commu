@@ -67,9 +67,9 @@ export function ProjectHubSection({
   return (
     <section
       id="projects"
-      className="relative scroll-mt-24 overflow-x-clip bg-[#F5F3F6] px-4 py-16 sm:px-6 sm:py-24 lg:px-10"
+      className="relative scroll-mt-24 overflow-x-clip bg-[#F5F3F6] px-4 py-16 sm:px-8 sm:py-24 lg:px-12 xl:px-16"
     >
-      <div className="mx-auto max-w-[1360px]">
+      <div className="mx-auto w-full max-w-[1600px]">
         <ScrollReveal className="mb-12 text-center sm:mb-16">
           <p className="mb-3 font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
             PROJECT PORTAL HUB

@@ -40,23 +40,21 @@ export function HeroSection({
   return (
     <section
       id="top"
-      className="relative scroll-mt-24 overflow-x-clip px-4 pt-4 pb-12 sm:px-6 sm:pt-6 sm:pb-16 lg:px-10"
+      className="relative scroll-mt-24 overflow-hidden bg-[#F7EDFC]"
     >
-      <div className="mx-auto max-w-[1360px]">
-        {/* Typeform-inspired Contained Pastel Lavender Hero Card */}
-        <div className="relative overflow-hidden rounded-[28px] bg-[#F7EDFC] px-6 py-10 sm:rounded-[36px] sm:px-12 sm:py-14 lg:px-16 lg:py-20">
-          {/* Typeform diagonal soft-white geometric spotlight */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 1118 602"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 h-full w-full text-[#FAF9FB]"
-            fill="currentColor"
-          >
-            <path d="M56 32C56 14.3269 70.3269 0 88 0H392C412 0 432 4 452 10L1044 176C1086 188 1118 224 1118 270V534C1118 571.555 1087.56 602 1050 602H592C566 602 541 590 524 570L98 202C71 178 56 144 56 108V32Z" />
-          </svg>
+      {/* Full-bleed diagonal soft-white geometric spotlight */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1118 602"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full text-[#FAF9FB]"
+        fill="currentColor"
+      >
+        <path d="M56 32C56 14.3269 70.3269 0 88 0H392C412 0 432 4 452 10L1044 176C1086 188 1118 224 1118 270V534C1118 571.555 1087.56 602 1050 602H592C566 602 541 590 524 570L98 202C71 178 56 144 56 108V32Z" />
+      </svg>
 
-          <div className="relative z-10 grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+      <div className="relative z-10 mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-24 xl:px-16">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Left Column: Editorial Headline & Actions */}
             <div className="lg:col-span-7">
               {showAnnouncement && (
@@ -231,7 +229,6 @@ export function HeroSection({
                 </div>
               </div>
             </motion.div>
-          </div>
         </div>
       </div>
     </section>

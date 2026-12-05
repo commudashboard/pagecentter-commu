@@ -52,12 +52,12 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
           : "border-b border-transparent bg-[#FAF9FB]"
       }`}
     >
-      <div className="mx-auto flex h-[76px] max-w-[1360px] items-center justify-between gap-2 px-3.5 sm:gap-4 sm:px-6 lg:px-10">
+      <div className="flex h-[76px] w-full items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-10 xl:px-12">
         {/* Brand mark + collapsible site title (folds cleanly into the logo on scroll) */}
         <a
           href="#top"
           aria-label={siteTitle}
-          className="group inline-flex min-h-[44px] min-w-0 items-center rounded-xl py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
+          className="group inline-flex min-h-[44px] min-w-0 items-center rounded-xl py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] md:justify-self-start"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2A222B] text-white transition-transform duration-200 group-hover:scale-105">
             <Radio className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -82,16 +82,16 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
           </span>
         </a>
 
-        {/* Anchor Navigation (Desktop inline) */}
+        {/* Anchor Navigation (Desktop centered) */}
         <nav
           aria-label="เมนูหลักพอร์ทัล"
-          className="hidden items-center gap-1 md:flex"
+          className="hidden items-center gap-1 md:flex md:justify-self-center"
         >
           {navLinks.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="inline-flex min-h-[40px] items-center rounded-xl px-4 py-2 text-sm font-medium text-[#5E5560] transition-colors hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
+              className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium text-[#5E5560] transition-colors hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
             >
               {item.label}
             </a>
@@ -99,7 +99,7 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
         </nav>
 
         {/* Typeform-style Dark Pill Admin Action */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 md:justify-self-end">
           <Link
             href="/admin"
             className="tf-btn-primary inline-flex min-h-[40px] items-center gap-1.5 px-3.5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] sm:gap-2 sm:px-5 sm:text-sm"
@@ -113,13 +113,13 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
       {/* Compact mobile anchor navigation bar */}
       <nav
         aria-label="เมนูนำทางด่วน"
-        className="flex items-center justify-center gap-1 border-t border-[#E5E1E5]/80 bg-[#FAF9FB]/95 px-3 py-1.5 md:hidden"
+        className="flex items-center justify-center gap-1 border-t border-[#E5E1E5]/80 bg-[#FAF9FB]/95 px-2 py-1.5 md:hidden"
       >
         {navLinks.map((item) => (
           <a
             key={item.href}
             href={item.href}
-            className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-lg px-2 py-1.5 text-xs font-medium text-[#5E5560] transition-colors hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-1.5 text-xs font-medium text-[#5E5560] transition-colors hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
           >
             {item.label}
           </a>

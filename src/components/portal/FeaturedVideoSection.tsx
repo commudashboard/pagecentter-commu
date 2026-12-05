@@ -360,10 +360,9 @@ export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
     <section
       id="video"
       aria-label={title || "วิดีโอหลักหน้าเว็บ"}
-      className="relative scroll-mt-24 overflow-x-clip bg-[#FAF9FB] px-4 py-12 sm:px-6 sm:py-16 lg:px-10"
+      className="relative scroll-mt-24 overflow-x-clip border-y border-[#E5E1E5]/70 bg-white px-4 py-14 sm:px-8 sm:py-20 lg:px-12 xl:px-16"
     >
-      <div className="mx-auto max-w-[1360px]">
-        <div className="overflow-hidden rounded-[28px] border border-[#E5E1E5]/70 bg-white px-4 py-10 sm:rounded-[36px] sm:px-8 sm:py-14 lg:px-12 lg:py-16">
+      <div className="mx-auto w-full max-w-[1440px]">
           {hasHeaderCopy && (
             <ScrollReveal className="mx-auto mb-8 max-w-3xl text-center sm:mb-12">
               {eyebrow.length > 0 && (
@@ -388,7 +387,7 @@ export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
           <ScrollReveal delay={0.06}>
             <div
               ref={frameRef}
-              className="relative mx-auto aspect-video w-full max-w-[1160px] overflow-hidden rounded-[20px] border border-[#2A222B]/14 bg-[#1A151B] shadow-[0_28px_60px_-28px_rgba(42,34,43,0.34)] sm:rounded-[24px]"
+              className="relative mx-auto aspect-video w-full max-w-[1280px] overflow-hidden rounded-[20px] border border-[#2A222B]/14 bg-[#1A151B] shadow-[0_28px_60px_-28px_rgba(42,34,43,0.34)] sm:rounded-[24px]"
             >
               {/* Start-frame poster layer prevents any black flash before video decodes */}
               {media.posterUrl && (
@@ -549,7 +548,6 @@ export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
               )}
             </div>
           </ScrollReveal>
-        </div>
       </div>
     </section>
   );

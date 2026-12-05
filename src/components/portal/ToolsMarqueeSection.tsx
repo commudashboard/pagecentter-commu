@@ -159,33 +159,30 @@ export function ToolsMarqueeSection({
   return (
     <section
       id="tools"
-      className="relative scroll-mt-24 overflow-x-clip bg-[#FAF9FB] px-4 py-12 sm:px-6 sm:py-16 lg:px-10"
+      className="relative scroll-mt-24 overflow-x-clip border-y border-[#E5E1E5]/70 bg-white py-14 sm:py-20 lg:py-24"
     >
-      <div className="mx-auto max-w-[1360px]">
-        {/* Typeform signature pure-white rounded-XL container card */}
-        <div className="overflow-hidden rounded-[28px] border border-[#E5E1E5]/70 bg-white py-12 sm:rounded-[36px] sm:py-16 lg:py-20">
-          <ScrollReveal className="mx-auto mb-10 max-w-3xl px-6 text-center sm:mb-14">
-            <p className="mb-3 font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
-              {eyebrow}
-            </p>
-            <h2 className="text-2xl font-normal leading-[1.35] text-[#2A222B] sm:text-3xl lg:text-[2.25rem]">
-              {heading}
-            </h2>
-          </ScrollReveal>
+      <div className="w-full">
+        <ScrollReveal className="mx-auto mb-10 max-w-3xl px-6 text-center sm:mb-14">
+          <p className="mb-3 font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
+            {eyebrow}
+          </p>
+          <h2 className="text-2xl font-normal leading-[1.35] text-[#2A222B] sm:text-3xl lg:text-[2.25rem]">
+            {heading}
+          </h2>
+        </ScrollReveal>
 
-          {/* Dual opposing scrolling rows (hover or focus pauses both tracks) */}
-          <div className="tf-marquee-viewport space-y-4">
-            <MarqueeRow
-              items={upperRow}
-              direction="left"
-              rowLabel="แถวโลโก้เครื่องมือด้านบน"
-            />
-            <MarqueeRow
-              items={lowerRow}
-              direction="right"
-              rowLabel="แถวโลโก้เครื่องมือด้านล่าง"
-            />
-          </div>
+        {/* Full-bleed dual opposing scrolling rows (hover or focus pauses both tracks) */}
+        <div className="tf-marquee-viewport space-y-4">
+          <MarqueeRow
+            items={upperRow}
+            direction="left"
+            rowLabel="แถวโลโก้เครื่องมือด้านบน"
+          />
+          <MarqueeRow
+            items={lowerRow}
+            direction="right"
+            rowLabel="แถวโลโก้เครื่องมือด้านล่าง"
+          />
         </div>
       </div>
     </section>

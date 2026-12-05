@@ -34,7 +34,7 @@ export function Footer({ siteTitle, footerText }: FooterProps) {
 
       {/* Typeform Deep Plum-Charcoal Footer Bar */}
       <footer className="bg-[#2A222B] text-[#FAF9FB]">
-        <div className="mx-auto flex max-w-[1360px] flex-col items-start justify-between gap-4 px-4 py-7 sm:flex-row sm:items-center sm:px-6 lg:px-10">
+        <div className="flex w-full flex-col items-start justify-between gap-4 px-4 py-7 sm:flex-row sm:items-center sm:px-6 lg:px-10 xl:px-12">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#D5CBD8] sm:text-sm">
             <a
               href="#top"

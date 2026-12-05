@@ -63,4 +63,27 @@ describe("Typeform portal redesign contracts", () => {
     expect(navbarSource).not.toContain("INTERNAL PORTAL");
     expect(navbarSource).toContain("data-brand-collapsed");
   });
+
+  test("Portal uses full-width edge-to-edge Navbar, Hero lavender background, and Footer bar", () => {
+    const navbarSource = readFileSync(
+      path.join(process.cwd(), "src", "components", "portal", "Navbar.tsx"),
+      "utf8",
+    );
+    expect(navbarSource).not.toContain("max-w-[1360px]");
+    expect(navbarSource).toContain("md:grid-cols-[1fr_auto_1fr]");
+
+    const heroSource = readFileSync(
+      path.join(process.cwd(), "src", "components", "portal", "HeroSection.tsx"),
+      "utf8",
+    );
+    expect(heroSource).not.toContain("max-w-[1360px]");
+    expect(heroSource).not.toContain("rounded-[28px]");
+    expect(heroSource).toContain('bg-[#F7EDFC]');
+
+    const footerSource = readFileSync(
+      path.join(process.cwd(), "src", "components", "portal", "Footer.tsx"),
+      "utf8",
+    );
+    expect(footerSource).not.toContain("max-w-[1360px]");
+  });
 });
