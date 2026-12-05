@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
 import {
+  APPLE_PILL_EXPAND_DELAY_MS,
+  createAppleCloseButtonVariants,
+  createAppleLightboxBackdropVariants,
+  createAppleLightboxModalVariants,
+  createApplePillLabelVariants,
+  createApplePillVariants,
   createPopUpVariants,
   createSlideVariants,
   getShowcaseSlideDirection,
@@ -102,5 +108,34 @@ describe("portal motion contracts", () => {
     expect(slideRight.visible).toMatchObject({ opacity: 1, x: 0 });
 
     expect(PORTAL_VIEWPORT).toEqual({ once: true, amount: 0.2 });
+  });
+
+  test("Apple pill, lightbox, and bouncing close button variants animate strictly GPU-composited keys", () => {
+    expect(APPLE_PILL_EXPAND_DELAY_MS).toBe(140);
+
+    const pill = createApplePillVariants();
+    const pillLabel = createApplePillLabelVariants();
+    const backdrop = createAppleLightboxBackdropVariants();
+    const modal = createAppleLightboxModalVariants();
+    const closeBtn = createAppleCloseButtonVariants();
+
+    assertGpuOnlyVariant(pill as Record<string, unknown>);
+    assertGpuOnlyVariant(pillLabel as Record<string, unknown>);
+    assertGpuOnlyVariant(backdrop as Record<string, unknown>);
+    assertGpuOnlyVariant(modal as Record<string, unknown>);
+    assertGpuOnlyVariant(closeBtn as Record<string, unknown>);
+
+    expect(pill.hidden).toMatchObject({ opacity: 0, y: 18, scale: 0.45 });
+    expect(pill.visible).toMatchObject({ opacity: 1, y: 0, scale: 1 });
+    expect(pill.exit).toMatchObject({ opacity: 0 });
+
+    expect(closeBtn.hidden).toMatchObject({ opacity: 0, y: 28, scale: 0.35 });
+    expect(closeBtn.visible).toMatchObject({ opacity: 1, y: 0, scale: 1 });
+    const closeTransition = (
+      closeBtn.visible as { transition?: { type?: string; delay?: number } }
+    ).transition;
+    expect(closeTransition?.type).toBe("spring");
+    expect(closeTransition?.delay).toBeGreaterThan(0);
+    expect(closeBtn.exit).toMatchObject({ opacity: 0 });
   });
 });
