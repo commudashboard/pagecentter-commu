@@ -1,9 +1,13 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ArrowRight, Images } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Images, Plus } from "lucide-react";
 import {
+  APPLE_PILL_EXPAND_DELAY_MS,
+  createApplePillLabelVariants,
+  createApplePillVariants,
   createSlideVariants,
   getShowcaseSlideDirection,
   getShowcaseTextDirection,
@@ -12,12 +16,21 @@ import {
 import type { PortalShowcaseItem } from "@/lib/portal-data";
 import { safeUrlSchema } from "@/lib/security/validation";
 import { ScrollReveal } from "./ScrollReveal";
+import {
+  ShowcaseLightbox,
+  type ShowcaseLightboxItem,
+} from "./ShowcaseLightbox";
+
+export const SHOWCASE_HOVER_PILL_LABEL = "คลิกเพื่อดูรูปภาพ";
 
 interface TeamShowcaseSectionProps {
   title: string;
   subtitle: string;
   items: PortalShowcaseItem[];
 }
+
+const pillContainerVariants = createApplePillVariants();
+const pillLabelVariants = createApplePillLabelVariants();
 
 function resolveSafeImageSrc(rawUrl: string): string {
   const parsed = safeUrlSchema.safeParse(rawUrl);
@@ -27,11 +40,217 @@ function resolveSafeImageSrc(rawUrl: string): string {
   return parsed.data;
 }
 
+interface ShowcaseMediaCardProps {
+  item: PortalShowcaseItem;
+  index: number;
+  safeImageSrc: string;
+  imageFirstOnDesktop: boolean;
+  imageDirection: "left" | "right";
+  prefersReducedMotion: boolean;
+  onOpen: () => void;
+}
+
+function ShowcaseMediaCard({
+  item,
+  index,
+  safeImageSrc,
+  imageFirstOnDesktop,
+  imageDirection,
+  prefersReducedMotion,
+  onOpen,
+}: ShowcaseMediaCardProps) {
+  const [isPillVisible, setIsPillVisible] = useState(false);
+  const [isPillExpanded, setIsPillExpanded] = useState(false);
+  const expandTimerRef = useRef<number | null>(null);
+
+  const clearExpandTimer = useCallback(() => {
+    if (expandTimerRef.current !== null) {
+      window.clearTimeout(expandTimerRef.current);
+      expandTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearExpandTimer();
+    };
+  }, [clearExpandTimer]);
+
+  const activatePill = useCallback(() => {
+    clearExpandTimer();
+    setIsPillVisible(true);
+
+    if (prefersReducedMotion) {
+      setIsPillExpanded(true);
+      return;
+    }
+
+    setIsPillExpanded(false);
+    expandTimerRef.current = window.setTimeout(() => {
+      setIsPillExpanded(true);
+      expandTimerRef.current = null;
+    }, APPLE_PILL_EXPAND_DELAY_MS);
+  }, [clearExpandTimer, prefersReducedMotion]);
+
+  const deactivatePill = useCallback(() => {
+    clearExpandTimer();
+    setIsPillExpanded(false);
+    setIsPillVisible(false);
+  }, [clearExpandTimer]);
+
+  return (
+    <motion.div
+      variants={createSlideVariants(imageDirection, {
+        distance: 60,
+        duration: 0.65,
+      })}
+      initial="hidden"
+      whileInView="visible"
+      viewport={PORTAL_VIEWPORT}
+      className={`group lg:col-span-6 ${
+        imageFirstOnDesktop ? "lg:order-1" : "lg:order-2"
+      }`}
+    >
+      <div className="relative overflow-hidden rounded-[24px] border border-[#2A222B]/12 bg-white p-2 shadow-[0_24px_50px_-28px_rgba(42,34,43,0.22)]">
+        <button
+          type="button"
+          onClick={() => {
+            deactivatePill();
+            onOpen();
+          }}
+          onPointerEnter={(event) => {
+            if (event.pointerType !== "touch") {
+              activatePill();
+            }
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType !== "touch") {
+              deactivatePill();
+            }
+          }}
+          onFocus={(event) => {
+            try {
+              if (event.currentTarget.matches(":focus-visible")) {
+                activatePill();
+              }
+            } catch {
+              activatePill();
+            }
+          }}
+          onBlur={deactivatePill}
+          aria-label={`${SHOWCASE_HOVER_PILL_LABEL}: ${item.title}`}
+          className="relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-[18px] bg-[#2A222B] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
+        >
+          {/* Standard <img> supports /placeholders/*.svg, /api/uploads/*, and Vercel Blob URLs cleanly */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={safeImageSrc}
+            alt={item.title}
+            loading={index === 0 ? "eager" : "lazy"}
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
+          />
+
+          {/* Subtle bottom scrim on hover to keep floating Apple pill legible on bright photos */}
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#1A151B]/55 via-[#1A151B]/18 to-transparent transition-opacity duration-300 ${
+              isPillVisible ? "opacity-100" : "opacity-0"
+            }`}
+          />
+
+          <span className="font-display absolute top-3 left-3 rounded-full bg-white/92 px-3 py-1 text-xs font-semibold text-[#2A222B] shadow-sm backdrop-blur-sm tabular-nums">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+
+          {/* Mobile / touch subtle affordance badge */}
+          <span
+            aria-hidden="true"
+            className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/22 bg-[#2A222B]/80 text-white shadow-md backdrop-blur-md md:hidden"
+          >
+            <Plus className="h-4 w-4 stroke-[2.4]" aria-hidden="true" />
+          </span>
+
+          {/* Apple-style two-stage hover/focus expanding frosted pill */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3">
+            <AnimatePresence>
+              {isPillVisible && (
+                <motion.div
+                  key={`pill-${item.id}`}
+                  variants={pillContainerVariants}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  className="inline-flex items-center rounded-full border border-white/18 bg-[#2A222B]/84 p-1.5 text-white shadow-[0_14px_34px_-10px_rgba(20,16,22,0.72)] backdrop-blur-md"
+                >
+                  <span
+                    className={`inline-grid overflow-hidden transition-[grid-template-columns,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                      isPillExpanded
+                        ? "grid-cols-[1fr] pr-2.5 pl-3.5"
+                        : "grid-cols-[0fr] px-0"
+                    }`}
+                  >
+                    <motion.span
+                      variants={pillLabelVariants}
+                      initial="hidden"
+                      animate={isPillExpanded ? "visible" : "hidden"}
+                      exit="exit"
+                      className="overflow-hidden whitespace-nowrap text-xs font-medium leading-[1.6] text-white sm:text-sm"
+                    >
+                      {SHOWCASE_HOVER_PILL_LABEL}
+                    </motion.span>
+                  </span>
+
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8A45A3] text-white shadow-xs transition-transform duration-300 ease-out motion-reduce:transition-none ${
+                      isPillExpanded ? "rotate-90" : "rotate-0"
+                    }`}
+                  >
+                    <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+                  </span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
 export function TeamShowcaseSection({
   title,
   subtitle,
   items,
 }: TeamShowcaseSectionProps) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) {
+      return;
+    }
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncPreference = () => setPrefersReducedMotion(mq.matches);
+    syncPreference();
+
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", syncPreference);
+      return () => mq.removeEventListener("change", syncPreference);
+    }
+    return undefined;
+  }, []);
+
+  const activeLightboxItem: ShowcaseLightboxItem | null =
+    activeIndex !== null && items[activeIndex]
+      ? {
+          ...items[activeIndex],
+          resolvedImageSrc: resolveSafeImageSrc(items[activeIndex].imageUrl),
+          displayIndex: activeIndex,
+          totalCount: items.length,
+        }
+      : null;
+
   return (
     <section
       id="showcase"
@@ -86,36 +305,16 @@ export function TeamShowcaseSection({
                   key={item.id}
                   className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-16"
                 >
-                  {/* Typeform 50/50 Framed Media Column */}
-                  <motion.div
-                    variants={createSlideVariants(imageDirection, {
-                      distance: 60,
-                      duration: 0.65,
-                    })}
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={PORTAL_VIEWPORT}
-                    className={`group lg:col-span-6 ${
-                      imageFirstOnDesktop ? "lg:order-1" : "lg:order-2"
-                    }`}
-                  >
-                    <div className="relative overflow-hidden rounded-[24px] border border-[#2A222B]/12 bg-white p-2 shadow-[0_24px_50px_-28px_rgba(42,34,43,0.22)]">
-                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[18px] bg-[#2A222B]">
-                        {/* Standard <img> supports /placeholders/*.svg, /api/uploads/*, and Vercel Blob URLs cleanly */}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={safeImageSrc}
-                          alt={item.title}
-                          loading={index === 0 ? "eager" : "lazy"}
-                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-                        />
-
-                        <span className="font-display absolute top-3 left-3 rounded-full bg-white/92 px-3 py-1 text-xs font-semibold text-[#2A222B] shadow-sm backdrop-blur-sm tabular-nums">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                      </div>
-                    </div>
-                  </motion.div>
+                  {/* Typeform 50/50 Framed Media Column with Apple Hover Pill */}
+                  <ShowcaseMediaCard
+                    item={item}
+                    index={index}
+                    safeImageSrc={safeImageSrc}
+                    imageFirstOnDesktop={imageFirstOnDesktop}
+                    imageDirection={imageDirection}
+                    prefersReducedMotion={prefersReducedMotion}
+                    onOpen={() => setActiveIndex(index)}
+                  />
 
                   {/* Typeform 50/50 Editorial Copy Column */}
                   <motion.div
@@ -163,6 +362,11 @@ export function TeamShowcaseSection({
           </div>
         )}
       </div>
+
+      <ShowcaseLightbox
+        item={activeLightboxItem}
+        onClose={() => setActiveIndex(null)}
+      />
     </section>
   );
 }

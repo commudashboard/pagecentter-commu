@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
@@ -5,6 +7,10 @@ import {
   ShowcaseLightbox,
   type ShowcaseLightboxItem,
 } from "@/components/portal/ShowcaseLightbox";
+import {
+  SHOWCASE_HOVER_PILL_LABEL,
+  TeamShowcaseSection,
+} from "@/components/portal/TeamShowcaseSection";
 
 describe("ShowcaseLightbox", () => {
   const sampleItem: ShowcaseLightboxItem = {
@@ -50,5 +56,47 @@ describe("ShowcaseLightbox", () => {
     expect(html).toContain("min-h-[48px]");
     expect(html).toContain("min-w-[48px]");
     expect(html).toContain("rounded-full");
+  });
+
+  test("TeamShowcaseSection renders accessible image trigger buttons, hover pill label contract, mobile hint, and lightbox cleanup", () => {
+    expect(SHOWCASE_HOVER_PILL_LABEL).toBe("คลิกเพื่อดูรูปภาพ");
+
+    const html = renderToStaticMarkup(
+      createElement(TeamShowcaseSection, {
+        title: "ผลงานของทีม",
+        subtitle: "ภาพรวมภารกิจ",
+        items: [
+          sampleItem,
+          {
+            ...sampleItem,
+            id: "show-2",
+            title: "ความพร้อมระบบห้องประชุม",
+            imageUrl: "/placeholders/showcase-2.svg",
+            sortOrder: 2,
+          },
+        ],
+      }),
+    );
+
+    expect(html).toContain(
+      'aria-label="คลิกเพื่อดูรูปภาพ: ศูนย์ปฏิบัติการสื่อสาร (Command Operations)"',
+    );
+    expect(html).toContain('aria-label="คลิกเพื่อดูรูปภาพ: ความพร้อมระบบห้องประชุม"');
+    expect(html).toContain('type="button"');
+    expect(html).toContain("md:hidden");
+
+    const source = readFileSync(
+      path.join(
+        process.cwd(),
+        "src",
+        "components",
+        "portal",
+        "TeamShowcaseSection.tsx",
+      ),
+      "utf8",
+    );
+    expect(source).toContain("clearTimeout");
+    expect(source).toContain("<ShowcaseLightbox");
+    expect(source).toContain("APPLE_PILL_EXPAND_DELAY_MS");
   });
 });
