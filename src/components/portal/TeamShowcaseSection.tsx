@@ -191,7 +191,7 @@ function ShowcaseMediaCard({
           {/* Subtle bottom scrim on hover to keep floating Apple pill legible on bright photos */}
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#1A151B]/55 via-[#1A151B]/18 to-transparent transition-opacity duration-300 ${
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#1A151B]/55 via-[#1A151B]/18 to-transparent transition-opacity duration-500 motion-reduce:transition-none ${
               isPillVisible ? "opacity-100" : "opacity-0"
             }`}
           />
@@ -221,7 +221,7 @@ function ShowcaseMediaCard({
                   className="inline-flex items-center rounded-full border border-white/18 bg-[#2A222B]/84 p-1.5 text-white shadow-[0_14px_34px_-10px_rgba(20,16,22,0.72)] backdrop-blur-md"
                 >
                   <span
-                    className={`inline-grid overflow-hidden transition-[grid-template-columns,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                    className={`inline-grid overflow-hidden transition-[grid-template-columns,padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                       isPillExpanded
                         ? "grid-cols-[1fr] pr-2.5 pl-3.5"
                         : "grid-cols-[0fr] px-0"
@@ -240,7 +240,7 @@ function ShowcaseMediaCard({
 
                   <span
                     aria-hidden="true"
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8A45A3] text-white shadow-xs transition-transform duration-300 ease-out motion-reduce:transition-none ${
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8A45A3] text-white shadow-xs transition-transform duration-500 ease-out motion-reduce:transition-none ${
                       isPillExpanded ? "rotate-90" : "rotate-0"
                     }`}
                   >

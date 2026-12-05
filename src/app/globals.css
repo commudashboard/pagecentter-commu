@@ -127,13 +127,39 @@
   animation-play-state: paused;
 }
 
+/* Orbiting colored halo border for Apple-style Lightbox close button */
+@keyframes apple-ring-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.apple-close-ring-orbit {
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.16) 0deg,
+    rgba(255, 255, 255, 0.16) 155deg,
+    #8a45a3 215deg,
+    #c084fc 270deg,
+    #f0abfc 312deg,
+    #ffffff 338deg,
+    rgba(255, 255, 255, 0.16) 360deg
+  );
+  will-change: transform;
+  animation: apple-ring-orbit 3.6s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
   .tf-marquee-track-upper,
-  .tf-marquee-track-lower {
+  .tf-marquee-track-lower,
+  .apple-close-ring-orbit {
     animation: none !important;
     transform: none !important;
   }

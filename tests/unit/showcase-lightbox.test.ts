@@ -54,14 +54,22 @@ describe("ShowcaseLightbox", () => {
     expect(html).toContain("Operations");
     expect(html).toContain("01 / 03");
     expect(html).toContain('aria-label="ปิดหน้าต่างรูปภาพ"');
-    expect(html).toContain("min-h-[48px]");
-    expect(html).toContain("min-w-[48px]");
+    expect(html).toContain("min-h-[52px]");
+    expect(html).toContain("min-w-[52px]");
+    expect(html).toContain("apple-close-ring-orbit");
     expect(html).toContain("rounded-full");
     expect(html).toContain("overflow-y-auto");
     expect(html).toContain("max-h-[76dvh]");
     expect(html).toContain("max-h-[46dvh]");
     expect(html).toContain("w-auto max-w-full");
     expect(html).toContain("max-h-[22dvh]");
+
+    const globalsCss = readFileSync(
+      path.join(process.cwd(), "src", "app", "globals.css"),
+      "utf8",
+    );
+    expect(globalsCss).toContain("@keyframes apple-ring-orbit");
+    expect(globalsCss).toContain(".apple-close-ring-orbit");
   });
 
   test("TeamShowcaseSection renders accessible image trigger buttons, hover pill label contract, mobile hint, and lightbox cleanup", () => {
@@ -104,6 +112,7 @@ describe("ShowcaseLightbox", () => {
     expect(source).toContain("clearTimeout");
     expect(source).toContain("<ShowcaseLightbox");
     expect(source).toContain("APPLE_PILL_EXPAND_DELAY_MS");
+    expect(source).toContain("duration-500");
 
     const sourceButtons = source.match(/<button[\s\S]*?<\/button>/g) ?? [];
     expect(sourceButtons.length).toBeGreaterThan(0);

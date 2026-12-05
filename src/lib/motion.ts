@@ -88,7 +88,7 @@ export function createSlideVariants(
   };
 }
 
-export const APPLE_PILL_EXPAND_DELAY_MS = 140;
+export const APPLE_PILL_EXPAND_DELAY_MS = 320;
 
 /**
  * Apple-inspired Stage-1 spring pop-up for the floating hover pill (`opacity`, `y`, `scale` only).
@@ -106,9 +106,9 @@ export function createApplePillVariants(): Variants {
       scale: 1,
       transition: {
         type: "spring",
-        stiffness: 420,
-        damping: 24,
-        mass: 0.72,
+        stiffness: 260,
+        damping: 22,
+        mass: 0.95,
       },
     },
     exit: {
@@ -116,7 +116,7 @@ export function createApplePillVariants(): Variants {
       y: 10,
       scale: 0.82,
       transition: {
-        duration: 0.18,
+        duration: 0.24,
         ease: PORTAL_EASE,
       },
     },
@@ -130,13 +130,14 @@ export function createApplePillLabelVariants(): Variants {
   return {
     hidden: {
       opacity: 0,
-      x: 10,
+      x: 12,
     },
     visible: {
       opacity: 1,
       x: 0,
       transition: {
-        duration: 0.24,
+        duration: 0.42,
+        delay: 0.08,
         ease: PORTAL_EASE,
       },
     },
@@ -144,7 +145,7 @@ export function createApplePillLabelVariants(): Variants {
       opacity: 0,
       x: 6,
       transition: {
-        duration: 0.14,
+        duration: 0.2,
         ease: PORTAL_EASE,
       },
     },
@@ -225,10 +226,10 @@ export function createAppleCloseButtonVariants(): Variants {
       scale: 1,
       transition: {
         type: "spring",
-        stiffness: 460,
-        damping: 22,
-        mass: 0.75,
-        delay: 0.14,
+        stiffness: 340,
+        damping: 20,
+        mass: 0.85,
+        delay: 0.18,
       },
     },
     exit: {
@@ -236,7 +237,7 @@ export function createAppleCloseButtonVariants(): Variants {
       y: 18,
       scale: 0.5,
       transition: {
-        duration: 0.16,
+        duration: 0.2,
         ease: PORTAL_EASE,
       },
     },

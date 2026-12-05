@@ -210,7 +210,7 @@ export function ShowcaseLightbox({ item, onClose }: ShowcaseLightboxProps) {
               </div>
             </motion.div>
 
-            {/* Signature Apple bottom-center bouncing circular X close button */}
+            {/* Signature Apple bottom-center bouncing circular X close button with orbiting color ring */}
             <motion.button
               ref={closeButtonRef}
               type="button"
@@ -221,9 +221,15 @@ export function ShowcaseLightbox({ item, onClose }: ShowcaseLightboxProps) {
               onClick={onClose}
               aria-label="ปิดหน้าต่างรูปภาพ"
               title="ปิด (Esc)"
-              className="flex min-h-[48px] min-w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/22 bg-[#3A353D]/88 text-white shadow-[0_14px_34px_rgba(0,0,0,0.48)] backdrop-blur-md transition-[background-color,transform] duration-150 hover:scale-105 hover:bg-[#4C4650] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DFC4EB]"
+              className="group relative flex h-[52px] w-[52px] min-h-[52px] min-w-[52px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full p-[2.5px] shadow-[0_14px_34px_rgba(0,0,0,0.52),0_0_24px_-4px_rgba(162,95,186,0.5)] transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#DFC4EB]"
             >
-              <X className="h-5 w-5 stroke-[2.25]" aria-hidden="true" />
+              <span
+                aria-hidden="true"
+                className="apple-close-ring-orbit pointer-events-none absolute -inset-[60%] rounded-full"
+              />
+              <span className="relative z-10 flex h-full w-full items-center justify-center rounded-full bg-[#2B252E]/95 text-white backdrop-blur-md transition-colors duration-200 group-hover:bg-[#3A323E]">
+                <X className="h-5 w-5 stroke-[2.25]" aria-hidden="true" />
+              </span>
             </motion.button>
           </div>
         </motion.div>

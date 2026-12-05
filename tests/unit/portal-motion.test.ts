@@ -111,7 +111,7 @@ describe("portal motion contracts", () => {
   });
 
   test("Apple pill, lightbox, and bouncing close button variants animate strictly GPU-composited keys", () => {
-    expect(APPLE_PILL_EXPAND_DELAY_MS).toBe(140);
+    expect(APPLE_PILL_EXPAND_DELAY_MS).toBe(320);
 
     const pill = createApplePillVariants();
     const pillLabel = createApplePillLabelVariants();
@@ -127,7 +127,17 @@ describe("portal motion contracts", () => {
 
     expect(pill.hidden).toMatchObject({ opacity: 0, y: 18, scale: 0.45 });
     expect(pill.visible).toMatchObject({ opacity: 1, y: 0, scale: 1 });
+    const pillTransition = (
+      pill.visible as { transition?: { type?: string; stiffness?: number } }
+    ).transition;
+    expect(pillTransition?.type).toBe("spring");
+    expect(pillTransition?.stiffness).toBeLessThanOrEqual(300);
     expect(pill.exit).toMatchObject({ opacity: 0 });
+
+    const labelTransition = (
+      pillLabel.visible as { transition?: { duration?: number } }
+    ).transition;
+    expect(labelTransition?.duration).toBeGreaterThanOrEqual(0.38);
 
     expect(closeBtn.hidden).toMatchObject({ opacity: 0, y: 28, scale: 0.35 });
     expect(closeBtn.visible).toMatchObject({ opacity: 1, y: 0, scale: 1 });
@@ -135,7 +145,7 @@ describe("portal motion contracts", () => {
       closeBtn.visible as { transition?: { type?: string; delay?: number } }
     ).transition;
     expect(closeTransition?.type).toBe("spring");
-    expect(closeTransition?.delay).toBeGreaterThan(0);
+    expect(closeTransition?.delay).toBeGreaterThanOrEqual(0.16);
     expect(closeBtn.exit).toMatchObject({ opacity: 0 });
   });
 });
