@@ -175,10 +175,7 @@ function ShowcaseMediaCard({
               activatePill();
             }
           }}
-          onBlur={() => {
-            suppressNextFocusPillRef.current = false;
-            deactivatePill();
-          }}
+          onBlur={deactivatePill}
           aria-label={`${SHOWCASE_HOVER_PILL_LABEL}: ${item.title}`}
           className="relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-[18px] bg-[#2A222B] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
         >
