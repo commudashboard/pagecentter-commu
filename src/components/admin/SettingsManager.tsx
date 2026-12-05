@@ -516,7 +516,7 @@ export function SettingsManager({
               </li>
               <li>
                 คลิกปุ่ม <strong>Copy URL</strong> ที่ไฟล์วิดีโอนั้น (ลิงก์จะขึ้นต้นด้วย{" "}
-                <code className="rounded bg-slate-200/70 px-1 py-0.5 font-mono text-[11px] text-slate-800">
+                <code className="break-all rounded bg-slate-200/70 px-1 py-0.5 font-mono text-[11px] text-slate-800">
                   https://res.cloudinary.com/.../video/upload/...
                 </code>
                 )
