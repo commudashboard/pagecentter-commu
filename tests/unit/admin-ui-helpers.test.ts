@@ -1,9 +1,15 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { MAX_UPLOAD_BYTES } from "@/lib/security/upload-constants";
 import {
+  ADMIN_TOAST_ERROR_MS,
+  ADMIN_TOAST_SUCCESS_MS,
+  DEFAULT_SITE_SETTINGS,
   extractApiError,
   formatFileSize,
   getShowcaseSideMap,
+  mergeExternalSettings,
   moveItemOrder,
   reorderItemsByIds,
   validateClientImageFile,
@@ -174,5 +180,78 @@ describe("admin UI helpers", () => {
       { id: "d", title: "Concurrently Added D" },
     ]);
     expect(reordered).not.toBe(current);
+  });
+
+  test("exports center spotlight notification durations (4500ms success, 7000ms error)", () => {
+    expect(ADMIN_TOAST_SUCCESS_MS).toBe(4500);
+    expect(ADMIN_TOAST_ERROR_MS).toBe(7000);
+  });
+
+  test("mergeExternalSettings updates clean fields from external saves while preserving unrelated unsaved edits", () => {
+    const previousSaved = {
+      ...DEFAULT_SITE_SETTINGS,
+      heroHeadline: "หัวข้อเดิม",
+      announcementText: "ประกาศเดิม",
+      announcementVisible: true,
+      featuredVideoUrl: "",
+      updatedAt: "2026-12-06T01:00:00.000Z",
+    };
+
+    const localDraft = {
+      ...previousSaved,
+      heroHeadline: "หัวข้อใหม่ที่กำลังพิมพ์ค้างไว้",
+      featuredVideoUrl:
+        "https://res.cloudinary.com/demo/video/upload/v1/team/draft.mp4",
+    };
+
+    const nextSavedFromQuickModal = {
+      ...previousSaved,
+      announcementText: "ประกาศด่วนจากปุ่มกลางหน้าจอ",
+      announcementVisible: false,
+      updatedAt: "2026-12-06T02:00:00.000Z",
+    };
+
+    const prevSnapshot = { ...previousSaved };
+    const localSnapshot = { ...localDraft };
+    const nextSnapshot = { ...nextSavedFromQuickModal };
+
+    const merged = mergeExternalSettings(
+      localDraft,
+      previousSaved,
+      nextSavedFromQuickModal,
+    );
+
+    expect(merged.announcementText).toBe("ประกาศด่วนจากปุ่มกลางหน้าจอ");
+    expect(merged.announcementVisible).toBe(false);
+    expect(merged.heroHeadline).toBe("หัวข้อใหม่ที่กำลังพิมพ์ค้างไว้");
+    expect(merged.featuredVideoUrl).toBe(
+      "https://res.cloudinary.com/demo/video/upload/v1/team/draft.mp4",
+    );
+    expect(merged.updatedAt).toBe("2026-12-06T02:00:00.000Z");
+
+    // Ensure purity (no input mutation)
+    expect(previousSaved).toEqual(prevSnapshot);
+    expect(localDraft).toEqual(localSnapshot);
+    expect(nextSavedFromQuickModal).toEqual(nextSnapshot);
+  });
+
+  test("globals.css defines .admin-theme Typeform Light tokens and reduced-motion-safe notification keyframes", () => {
+    const css = readFileSync(
+      path.join(process.cwd(), "src/app/globals.css"),
+      "utf8",
+    );
+
+    expect(css).toContain(".admin-theme");
+    expect(css).toContain("--admin-bg: #faf9fb");
+    expect(css).toContain("--admin-accent: #8a45a3");
+    expect(css).toContain("--admin-ink: #2a222b");
+    expect(css).toContain(".admin-toast-progress");
+    expect(css).toContain(".admin-live-dot-ring");
+
+    const reducedMotionIdx = css.indexOf("@media (prefers-reduced-motion: reduce)");
+    expect(reducedMotionIdx).toBeGreaterThan(-1);
+    const reducedMotionBlock = css.slice(reducedMotionIdx);
+    expect(reducedMotionBlock).toContain(".admin-toast-progress");
+    expect(reducedMotionBlock).toContain(".admin-live-dot-ring");
   });
 });

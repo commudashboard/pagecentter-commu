@@ -64,6 +64,9 @@ export interface AdminToast {
   message: string;
 }
 
+export const ADMIN_TOAST_SUCCESS_MS = 4500;
+export const ADMIN_TOAST_ERROR_MS = 7000;
+
 export interface ShowcaseSideInfo {
   visiblePosition: number;
   side: "left" | "right";
@@ -303,4 +306,40 @@ export function formatFileSize(bytes: number): string {
     return `${(bytes / 1024).toFixed(1)} KB`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+/**
+ * Merges an external settings update (e.g. from the topbar Announcement Quick Modal)
+ * into a local SettingsManager draft without clobbering unrelated unsaved edits.
+ * Any field whose local value still matches `previousSaved` is updated to `nextSaved`.
+ */
+export function mergeExternalSettings(
+  local: SiteSettingDto,
+  previousSaved: SiteSettingDto,
+  nextSaved: SiteSettingDto,
+): SiteSettingDto {
+  const pick = <K extends keyof SiteSettingDto>(key: K): SiteSettingDto[K] =>
+    local[key] !== previousSaved[key] ? local[key] : nextSaved[key];
+
+  return {
+    id: nextSaved.id,
+    siteTitle: pick("siteTitle"),
+    heroBadge: pick("heroBadge"),
+    heroHeadline: pick("heroHeadline"),
+    heroSubtitle: pick("heroSubtitle"),
+    announcementText: pick("announcementText"),
+    announcementVisible: pick("announcementVisible"),
+    projectsTitle: pick("projectsTitle"),
+    projectsSubtitle: pick("projectsSubtitle"),
+    galleryTitle: pick("galleryTitle"),
+    gallerySubtitle: pick("gallerySubtitle"),
+    footerText: pick("footerText"),
+    featuredVideoEnabled: pick("featuredVideoEnabled"),
+    featuredVideoUrl: pick("featuredVideoUrl"),
+    featuredVideoEyebrow: pick("featuredVideoEyebrow"),
+    featuredVideoTitle: pick("featuredVideoTitle"),
+    featuredVideoCaption: pick("featuredVideoCaption"),
+    featuredVideoLoop: pick("featuredVideoLoop"),
+    updatedAt: nextSaved.updatedAt,
+  };
 }

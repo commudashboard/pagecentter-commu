@@ -152,6 +152,66 @@
   animation: apple-ring-orbit 3.6s linear infinite;
 }
 
+/* Typeform Light Editorial Studio tokens for /admin and /admin/login */
+.admin-theme {
+  --admin-bg: #faf9fb;
+  --admin-bg-subtle: #f5f3f6;
+  --admin-lavender: #f7edfc;
+  --admin-surface: #ffffff;
+  --admin-tile-hover: #efebf0;
+  --admin-border: #e5e1e5;
+  --admin-border-strong: #d5ced7;
+  --admin-ink: #2a222b;
+  --admin-ink-muted: #5e5560;
+  --admin-accent: #8a45a3;
+  --admin-accent-bright: #a25fba;
+  --admin-accent-soft: #f3e6f8;
+  --admin-accent-ink: #ffffff;
+  --admin-success: #15803d;
+  --admin-warn: #b45309;
+  --admin-danger: #be123c;
+
+  background-color: var(--admin-bg);
+  color: var(--admin-ink);
+  line-height: 1.6;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+
+@keyframes admin-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.admin-toast-progress {
+  transform-origin: left center;
+  will-change: transform;
+  animation-name: admin-toast-countdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes admin-live-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  75%,
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.admin-live-dot-ring {
+  will-change: transform, opacity;
+  animation: admin-live-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -159,7 +219,9 @@
 
   .tf-marquee-track-upper,
   .tf-marquee-track-lower,
-  .apple-close-ring-orbit {
+  .apple-close-ring-orbit,
+  .admin-toast-progress,
+  .admin-live-dot-ring {
     animation: none !important;
     transform: none !important;
   }
