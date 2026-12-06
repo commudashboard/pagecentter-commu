@@ -12,9 +12,11 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
+import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
 import { AnnouncementQuickModal } from "@/components/admin/AnnouncementQuickModal";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { DEFAULT_SITE_SETTINGS } from "@/components/admin/helpers";
 import { LoginForm } from "@/components/admin/LoginForm";
 
 describe("Admin & Login Typeform Light redesign", () => {
@@ -170,5 +172,84 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(html).toContain("#BE123C");
     expect(html).not.toContain("bg-slate-950");
     expect(html).not.toContain("border-slate-200");
+  });
+
+  test("AdminDashboard renders edge-to-edge full-width shell (no max-w-6xl), 264px left sidebar, and prominent centered Announcement button", () => {
+    const sampleShowcase = [
+      {
+        id: "sc-1",
+        title: "ศูนย์สื่อสารกลาง",
+        caption: "ระบบควบคุมห้องประชุม",
+        category: "Operations",
+        imageUrl: "/placeholders/showcase-1.svg",
+        storageKey: null,
+        sortOrder: 0,
+        isVisible: true,
+        createdAt: "2026-12-06T00:00:00.000Z",
+        updatedAt: "2026-12-06T00:00:00.000Z",
+      },
+    ];
+    const sampleLinks = [
+      {
+        id: "lk-1",
+        title: "ตาราง OT ประจำเดือน",
+        description: "ตรวจสอบเวร OT",
+        url: "https://internal.example.com/ot",
+        iconKey: "CalendarClock",
+        badgeText: "หลัก",
+        sortOrder: 0,
+        isVisible: true,
+        openInNewTab: true,
+        createdAt: "2026-12-06T00:00:00.000Z",
+        updatedAt: "2026-12-06T00:00:00.000Z",
+      },
+    ];
+
+    const liveHtml = renderToStaticMarkup(
+      createElement(AdminDashboard, {
+        admin: { id: "adm-1", username: "admin" },
+        initialSettings: {
+          ...DEFAULT_SITE_SETTINGS,
+          announcementVisible: true,
+          announcementText: "แจ้งเปิดใช้งานพอร์ทัลโฉมใหม่",
+        },
+        initialLinks: sampleLinks,
+        initialShowcase: sampleShowcase,
+      }),
+    );
+
+    expect(liveHtml).toContain("admin-theme");
+    expect(liveHtml).toContain("lg:w-[264px]");
+    expect(liveHtml).toContain("lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]");
+    expect(liveHtml).toContain('role="tablist"');
+    expect(liveHtml).toContain("จัดการรูปผลงานทีม");
+    expect(liveHtml).toContain("จัดการลิงก์โปรเจกต์");
+    expect(liveHtml).toContain("แก้ไขข้อความหน้าเว็บ");
+    expect(liveHtml).toContain("ความปลอดภัยบัญชี");
+    expect(liveHtml).toContain('aria-haspopup="dialog"');
+    expect(liveHtml).toContain("ประกาศแจ้งเตือน: เปิดแสดง");
+    expect(liveHtml).toContain("แจ้งเปิดใช้งานพอร์ทัลโฉมใหม่");
+    expect(liveHtml).toContain("แก้ไขด่วน");
+    // Mobile/tablet dedicated centered row so 768px & 375px never crowd
+    expect(liveHtml).toContain("lg:hidden");
+    // No narrow max-w-6xl cap and no legacy bottom-right toast container
+    expect(liveHtml).not.toContain("max-w-6xl");
+    expect(liveHtml).not.toContain("fixed right-4 bottom-4");
+    expect(liveHtml).not.toContain("min-h-screen bg-slate-100");
+
+    const offHtml = renderToStaticMarkup(
+      createElement(AdminDashboard, {
+        admin: { id: "adm-1", username: "admin" },
+        initialSettings: {
+          ...DEFAULT_SITE_SETTINGS,
+          announcementVisible: false,
+          announcementText: "",
+        },
+        initialLinks: sampleLinks,
+        initialShowcase: sampleShowcase,
+      }),
+    );
+    expect(offHtml).toContain("ประกาศแจ้งเตือน: ปิดอยู่");
+    expect(offHtml).toContain("เปิดใช้งาน");
   });
 });

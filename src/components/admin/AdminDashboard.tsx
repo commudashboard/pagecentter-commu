@@ -2,19 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { MotionConfig } from "framer-motion";
 import {
-  AlertCircle,
-  CheckCircle2,
   ExternalLink,
   FileText,
   Images,
   Link2,
   Loader2,
   LogOut,
+  Megaphone,
+  Menu,
   Radio,
   ShieldCheck,
   X,
 } from "lucide-react";
+import { AdminNotificationCenter } from "./AdminNotificationCenter";
+import { AnnouncementQuickModal } from "./AnnouncementQuickModal";
 import {
   type AdminIdentity,
   type AdminToast,
@@ -44,7 +47,6 @@ export function AdminDashboard({
   initialShowcase,
 }: AdminDashboardProps) {
   const router = useRouter();
-  const toastTimerRef = useRef<number | null>(null);
   const toastIdRef = useRef(0);
 
   const [activeTab, setActiveTab] = useState<AdminTabId>("showcase");
@@ -53,38 +55,37 @@ export function AdminDashboard({
   const [showcase, setShowcase] = useState<ShowcaseItemDto[]>(initialShowcase);
   const [toast, setToast] = useState<AdminToast | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
 
   const dismissToast = useCallback(() => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = null;
-    }
     setToast(null);
   }, []);
 
   const notify = useCallback((tone: "success" | "error", message: string) => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
     toastIdRef.current += 1;
     setToast({
       id: toastIdRef.current,
       tone,
       message,
     });
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-      toastTimerRef.current = null;
-    }, 5000);
   }, []);
 
+  // Close mobile drawer on Escape
   useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
+    if (!mobileMenuOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
       }
     };
-  }, []);
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const handleUnauthorized = useCallback(() => {
     notify("error", "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
@@ -120,85 +121,170 @@ export function AdminDashboard({
   const tabs: ReadonlyArray<{
     id: AdminTabId;
     label: string;
+    subtitle: string;
     count?: number;
     icon: typeof Images;
   }> = [
     {
       id: "showcase",
       label: "จัดการรูปผลงานทีม",
+      subtitle: "อัปโหลด จัดลำดับสลับซ้าย/ขวา และควบคุมการแสดงผลผลงาน",
       count: showcase.length,
       icon: Images,
     },
     {
       id: "links",
       label: "จัดการลิงก์โปรเจกต์",
+      subtitle: "เพิ่ม แก้ไข และเรียงลำดับการ์ดทางลัดระบบงานภายในทีม",
       count: links.length,
       icon: Link2,
     },
     {
       id: "settings",
       label: "แก้ไขข้อความหน้าเว็บ",
+      subtitle: "ปรับหัวข้อหน้าแรก แถบประกาศ วิดีโอหลัก และข้อความส่วนท้าย",
       icon: FileText,
     },
     {
       id: "security",
       label: "ความปลอดภัยบัญชี",
+      subtitle: "เปลี่ยนรหัสผ่านผู้ดูแลระบบและจัดการเซสชันการใช้งาน",
       icon: ShieldCheck,
     },
   ];
 
-  return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-cyan-300 shadow-xs">
+  const activeTabMeta = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];
+  const visibleShowcaseCount = showcase.filter((item) => item.isVisible).length;
+  const visibleLinksCount = links.filter((link) => link.isVisible).length;
+  const isAnnouncementLive =
+    settings.announcementVisible &&
+    settings.announcementText.trim().length > 0;
+  const isVideoConfigured =
+    settings.featuredVideoEnabled &&
+    settings.featuredVideoUrl.trim().length > 0;
+
+  function selectTab(tabId: AdminTabId) {
+    setActiveTab(tabId);
+    setMobileMenuOpen(false);
+  }
+
+  function renderAnnouncementButton(compactFullWidth: boolean) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAnnouncementModalOpen(true)}
+        aria-haspopup="dialog"
+        aria-expanded={announcementModalOpen}
+        className={`group inline-flex min-h-[46px] cursor-pointer items-center justify-between gap-2.5 rounded-full border-2 py-1.5 pr-2 pl-2.5 text-left transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] active:scale-[0.98] ${
+          compactFullWidth ? "w-full max-w-xl" : "max-w-[540px]"
+        } ${
+          isAnnouncementLive
+            ? "border-[#A25FBA] bg-[#2A222B] text-white shadow-[0_12px_28px_-10px_rgba(138,69,163,0.52)] hover:bg-[#3A2E3D] hover:shadow-[0_16px_34px_-10px_rgba(138,69,163,0.68)]"
+            : "border-[#F59E0B] bg-[#FEF3C7] text-[#78350F] shadow-[0_10px_24px_-10px_rgba(217,119,6,0.38)] hover:bg-[#FDE68A]"
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+              isAnnouncementLive
+                ? "bg-[#8A45A3] text-white"
+                : "bg-[#D97706] text-white"
+            }`}
+          >
+            <Megaphone className="h-4 w-4" aria-hidden="true" />
+            {isAnnouncementLive && (
+              <span
+                aria-hidden="true"
+                className="admin-live-dot-ring pointer-events-none absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#30C963]"
+              />
+            )}
+            <span
+              aria-hidden="true"
+              className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ${
+                isAnnouncementLive
+                  ? "bg-[#30C963] ring-[#2A222B]"
+                  : "bg-[#F59E0B] ring-[#FEF3C7]"
+              }`}
+            />
+          </span>
+
+          <div className="min-w-0">
+            <span
+              className={`block truncate text-xs font-semibold leading-tight ${
+                isAnnouncementLive ? "text-[#F7EDFC]" : "text-[#78350F]"
+              }`}
+            >
+              {isAnnouncementLive
+                ? "ประกาศแจ้งเตือน: เปิดแสดง"
+                : "ประกาศแจ้งเตือน: ปิดอยู่"}
+            </span>
+            <span
+              className={`block truncate text-[11px] leading-tight ${
+                isAnnouncementLive ? "text-[#D5CBD8]" : "text-[#92400E]"
+              }`}
+            >
+              {isAnnouncementLive
+                ? settings.announcementText.trim()
+                : "กดเพื่อเปิดหรือตั้งข้อความประกาศบนหน้าแรก"}
+            </span>
+          </div>
+        </div>
+
+        <span
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+            isAnnouncementLive
+              ? "bg-white text-[#2A222B] group-hover:bg-[#F7EDFC]"
+              : "bg-[#78350F] text-white group-hover:bg-[#451A03]"
+          }`}
+        >
+          {isAnnouncementLive ? "แก้ไขด่วน" : "เปิดใช้งาน"}
+        </span>
+      </button>
+    );
+  }
+
+  function renderSidebarContent(isMobileDrawer: boolean) {
+    return (
+      <div className="flex h-full flex-col">
+        {/* Brand Block */}
+        <div className="flex items-center justify-between gap-2 border-b border-[#EFEBF0] px-5 py-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#2A222B] text-[#DFC4EB] shadow-xs">
               <Radio className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
-                Communication_center Admin
-              </h1>
-              <p className="text-xs text-slate-500">
-                ผู้ดูแลระบบ: <span className="font-medium text-slate-700">{admin.username}</span>
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-bold text-[#2A222B]">
+                Communication_center
+              </p>
+              <p className="font-display text-[11px] font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
+                ADMIN STUDIO
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <a
-              href="/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 sm:text-sm"
-            >
-              <ExternalLink className="h-4 w-4 text-cyan-700" aria-hidden="true" />
-              เปิดดูหน้าเว็บจริง
-            </a>
-
+          {isMobileDrawer && (
             <button
               type="button"
-              onClick={handleLogout}
-              disabled={loggingOut}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-60 sm:text-sm"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="ปิดแถบเมนู"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5E5560] hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
             >
-              {loggingOut ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-              )}
-              ออกจากระบบ
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
-          </div>
+          )}
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Navigation Tabs + Live Snapshot */}
+        <div className="flex-1 overflow-y-auto px-3.5 py-4">
+          <p className="mb-2 px-2.5 font-display text-[11px] font-semibold tracking-[0.08em] text-[#8A7F8D] uppercase">
+            WORKSPACE
+          </p>
+
           <nav
-            role="tablist"
+            role={isMobileDrawer ? undefined : "tablist"}
+            aria-orientation={isMobileDrawer ? undefined : "vertical"}
             aria-label="หมวดหมู่การจัดการระบบ"
-            className="flex gap-1.5 overflow-x-auto pb-2"
+            className="space-y-1.5"
           >
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -206,26 +292,36 @@ export function AdminDashboard({
               return (
                 <button
                   key={tab.id}
-                  id={`admin-tab-${tab.id}`}
-                  role="tab"
+                  id={isMobileDrawer ? undefined : `admin-tab-${tab.id}`}
+                  role={isMobileDrawer ? undefined : "tab"}
                   type="button"
-                  aria-selected={isActive}
-                  aria-controls={`admin-panel-${tab.id}`}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
+                  aria-selected={isMobileDrawer ? undefined : isActive}
+                  aria-controls={
+                    isMobileDrawer ? undefined : `admin-panel-${tab.id}`
+                  }
+                  onClick={() => selectTab(tab.id)}
+                  className={`flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] ${
                     isActive
-                      ? "bg-slate-900 text-white shadow-xs"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      ? "bg-[#2A222B] text-white shadow-xs"
+                      : "text-[#5E5560] hover:bg-[#EFEBF0] hover:text-[#2A222B]"
                   }`}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  <span>{tab.label}</span>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        isActive ? "text-[#DFC4EB]" : "text-[#8A45A3]"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{tab.label}</span>
+                  </span>
+
                   {typeof tab.count === "number" && (
                     <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
                         isActive
-                          ? "bg-white/15 text-cyan-200"
-                          : "bg-slate-200/80 text-slate-700"
+                          ? "bg-white/15 text-[#DFC4EB]"
+                          : "bg-[#F5F3F6] text-[#5E5560]"
                       }`}
                     >
                       {tab.count}
@@ -235,111 +331,250 @@ export function AdminDashboard({
               );
             })}
           </nav>
+
+          {/* Portal Live Overview Card */}
+          <div className="mt-6 rounded-2xl border border-[#E5E1E5] bg-[#F7EDFC]/80 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display text-[11px] font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
+                LIVE SNAPSHOT
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#15803D]">
+                <span className="h-2 w-2 rounded-full bg-[#30C963]" />
+                Online
+              </span>
+            </div>
+
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-xl border border-[#E5E1E5] bg-white/90 px-2.5 py-2">
+                <dt className="text-[11px] text-[#5E5560]">ผลงานแสดง</dt>
+                <dd className="mt-0.5 font-display text-sm font-semibold text-[#2A222B] tabular-nums">
+                  {visibleShowcaseCount}/{showcase.length}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-[#E5E1E5] bg-white/90 px-2.5 py-2">
+                <dt className="text-[11px] text-[#5E5560]">ลิงก์แสดง</dt>
+                <dd className="mt-0.5 font-display text-sm font-semibold text-[#2A222B] tabular-nums">
+                  {visibleLinksCount}/{links.length}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-[#E5E1E5] bg-white/90 px-2.5 py-2">
+                <dt className="text-[11px] text-[#5E5560]">ประกาศ</dt>
+                <dd
+                  className={`mt-0.5 font-semibold ${
+                    isAnnouncementLive ? "text-[#15803D]" : "text-[#B45309]"
+                  }`}
+                >
+                  {isAnnouncementLive ? "เปิดแสดง" : "ปิดอยู่"}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-[#E5E1E5] bg-white/90 px-2.5 py-2">
+                <dt className="text-[11px] text-[#5E5560]">วิดีโอหลัก</dt>
+                <dd
+                  className={`mt-0.5 font-semibold ${
+                    isVideoConfigured ? "text-[#15803D]" : "text-[#5E5560]"
+                  }`}
+                >
+                  {isVideoConfigured ? "เปิดแสดง" : "ปิดอยู่"}
+                </dd>
+              </div>
+            </dl>
+          </div>
         </div>
-      </header>
 
-      {/* Toast Feedback */}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed right-4 bottom-4 z-40 flex max-w-md flex-col gap-2 sm:right-6 sm:bottom-6"
-      >
-        {toast && (
-          <div
-            key={toast.id}
-            role={toast.tone === "error" ? "alert" : "status"}
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-sm shadow-lg ${
-              toast.tone === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                : "border-rose-200 bg-rose-50 text-rose-900"
-            }`}
+        {/* Admin Identity & Sign Out Footer */}
+        <div className="space-y-2.5 border-t border-[#EFEBF0] p-4">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5E1E5] bg-[#FAF9FB] px-3 py-2 text-xs">
+            <span className="truncate text-[#5E5560]">
+              ผู้ดูแล:{" "}
+              <strong className="font-semibold text-[#2A222B]">
+                {admin.username}
+              </strong>
+            </span>
+            <span
+              className="h-2 w-2 shrink-0 rounded-full bg-[#30C963]"
+              aria-hidden="true"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#E5E1E5] bg-white px-3.5 py-2 text-sm font-medium text-[#5E5560] transition-colors hover:border-[#FECDD3] hover:bg-[#FFF1F2] hover:text-[#BE123C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {toast.tone === "success" ? (
-              <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-                aria-hidden="true"
-              />
+            {loggingOut ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
-                aria-hidden="true"
-              />
+              <LogOut className="h-4 w-4" aria-hidden="true" />
             )}
-            <span className="font-medium">{toast.message}</span>
-            <button
-              type="button"
-              onClick={dismissToast}
-              aria-label="ปิดการแจ้งเตือน"
-              className="ml-2 rounded-md p-0.5 opacity-60 hover:opacity-100"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        )}
+            <span>ออกจากระบบ</span>
+          </button>
+        </div>
       </div>
+    );
+  }
 
-      {/* Active Tab Panel */}
-      <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8">
-        {activeTab === "showcase" && (
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="admin-theme min-h-screen w-full bg-[#FAF9FB] text-[#2A222B] lg:flex">
+        {/* Desktop Persistent Sticky Left Sidebar (264px) */}
+        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[264px] lg:shrink-0 lg:flex-col lg:border-r lg:border-[#E5E1E5] lg:bg-white">
+          {renderSidebarContent(false)}
+        </aside>
+
+        {/* Mobile & Tablet Slide-Over Navigation Drawer */}
+        {mobileMenuOpen && (
           <div
-            id="admin-panel-showcase"
-            role="tabpanel"
-            aria-labelledby="admin-tab-showcase"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                setMobileMenuOpen(false);
+              }
+            }}
+            className="fixed inset-0 z-50 flex bg-[#2A222B]/45 backdrop-blur-xs lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="เมนูการจัดการระบบ"
           >
-            <ShowcaseManager
-              items={showcase}
-              onItemsChange={setShowcase}
-              onNotify={notify}
-              onUnauthorized={handleUnauthorized}
-            />
+            <div className="h-full w-[280px] max-w-[85vw] bg-white shadow-2xl">
+              {renderSidebarContent(true)}
+            </div>
           </div>
         )}
 
-        {activeTab === "links" && (
-          <div
-            id="admin-panel-links"
-            role="tabpanel"
-            aria-labelledby="admin-tab-links"
-          >
-            <LinksManager
-              links={links}
-              onLinksChange={setLinks}
-              onNotify={notify}
-              onUnauthorized={handleUnauthorized}
-            />
-          </div>
-        )}
+        {/* Right Full-Width Fluid Workspace Column */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Full-Width Sticky Top Command Bar */}
+          <header className="sticky top-0 z-30 border-b border-[#E5E1E5] bg-[#FAF9FB]/94 backdrop-blur-md">
+            <div className="flex w-full items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:gap-4 lg:px-8 xl:px-10">
+              {/* Left: Mobile Drawer Button + Active Section Title */}
+              <div className="flex min-w-0 items-center gap-3 lg:justify-self-start">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label="เปิดเมนูการจัดการระบบ"
+                  className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#E5E1E5] bg-white text-[#2A222B] transition-colors hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] lg:hidden"
+                >
+                  <Menu className="h-5 w-5" aria-hidden="true" />
+                </button>
 
-        {activeTab === "settings" && (
-          <div
-            id="admin-panel-settings"
-            role="tabpanel"
-            aria-labelledby="admin-tab-settings"
-          >
-            <SettingsManager
-              settings={settings}
-              onSettingsChange={setSettings}
-              onNotify={notify}
-              onUnauthorized={handleUnauthorized}
-            />
-          </div>
-        )}
+                <div className="min-w-0">
+                  <h1 className="truncate font-serif text-xl font-normal leading-[1.3] text-[#2A222B] sm:text-2xl">
+                    {activeTabMeta.label}
+                  </h1>
+                  <p className="hidden truncate text-xs text-[#5E5560] sm:block">
+                    {activeTabMeta.subtitle}
+                  </p>
+                </div>
+              </div>
 
-        {activeTab === "security" && (
-          <div
-            id="admin-panel-security"
-            role="tabpanel"
-            aria-labelledby="admin-tab-security"
-          >
-            <SecurityManager
-              admin={admin}
-              onNotify={notify}
-              onUnauthorized={handleUnauthorized}
-              onLogout={handleLogout}
-              loggingOut={loggingOut}
-            />
-          </div>
-        )}
-      </main>
-    </div>
+              {/* Center (Desktop lg+): Eye-Catching Center Announcement Spotlight Pill */}
+              <div className="hidden lg:flex lg:justify-self-center">
+                {renderAnnouncementButton(false)}
+              </div>
+
+              {/* Right: Live Portal Preview Button */}
+              <div className="flex shrink-0 items-center gap-2 lg:justify-self-end">
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tf-btn-secondary inline-flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] sm:px-4 sm:text-sm"
+                >
+                  <ExternalLink
+                    className="h-4 w-4 text-[#8A45A3]"
+                    aria-hidden="true"
+                  />
+                  <span className="hidden sm:inline">เปิดดูหน้าเว็บจริง</span>
+                  <span className="sm:hidden">หน้าเว็บ</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Dedicated Centered Announcement Row for Mobile & Tablet (< lg) */}
+            <div className="flex justify-center border-t border-[#EFEBF0] bg-white/85 px-4 py-2.5 sm:px-6 lg:hidden">
+              {renderAnnouncementButton(true)}
+            </div>
+          </header>
+
+          {/* Edge-to-Edge Main Workspace (Zero max-w-6xl Bottleneck) */}
+          <main className="w-full flex-1 px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
+            {activeTab === "showcase" && (
+              <div
+                id="admin-panel-showcase"
+                role="tabpanel"
+                aria-labelledby="admin-tab-showcase"
+              >
+                <ShowcaseManager
+                  items={showcase}
+                  onItemsChange={setShowcase}
+                  onNotify={notify}
+                  onUnauthorized={handleUnauthorized}
+                />
+              </div>
+            )}
+
+            {activeTab === "links" && (
+              <div
+                id="admin-panel-links"
+                role="tabpanel"
+                aria-labelledby="admin-tab-links"
+              >
+                <LinksManager
+                  links={links}
+                  onLinksChange={setLinks}
+                  onNotify={notify}
+                  onUnauthorized={handleUnauthorized}
+                />
+              </div>
+            )}
+
+            {activeTab === "settings" && (
+              <div
+                id="admin-panel-settings"
+                role="tabpanel"
+                aria-labelledby="admin-tab-settings"
+              >
+                <SettingsManager
+                  settings={settings}
+                  onSettingsChange={setSettings}
+                  onNotify={notify}
+                  onUnauthorized={handleUnauthorized}
+                />
+              </div>
+            )}
+
+            {activeTab === "security" && (
+              <div
+                id="admin-panel-security"
+                role="tabpanel"
+                aria-labelledby="admin-tab-security"
+              >
+                <SecurityManager
+                  admin={admin}
+                  onNotify={notify}
+                  onUnauthorized={handleUnauthorized}
+                  onLogout={handleLogout}
+                  loggingOut={loggingOut}
+                />
+              </div>
+            )}
+          </main>
+        </div>
+
+        {/* Quick Announcement Modal triggered by Center Topbar Button */}
+        <AnnouncementQuickModal
+          open={announcementModalOpen}
+          initialText={settings.announcementText}
+          initialVisible={settings.announcementVisible}
+          onClose={() => setAnnouncementModalOpen(false)}
+          onSaved={setSettings}
+          onNotify={notify}
+          onUnauthorized={handleUnauthorized}
+        />
+
+        {/* Center-Screen Eye-Catching Feedback Notification (z-[60]) */}
+        <AdminNotificationCenter toast={toast} onDismiss={dismissToast} />
+      </div>
+    </MotionConfig>
   );
 }
