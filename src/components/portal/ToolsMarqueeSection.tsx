@@ -166,7 +166,7 @@ export function ToolsMarqueeSection({
           <p className="mb-3 font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
             {eyebrow}
           </p>
-          <h2 className="text-2xl font-normal leading-[1.35] text-[#2A222B] sm:text-3xl lg:text-[2.25rem]">
+          <h2 className="font-display text-2xl font-semibold leading-[1.3] text-[#2A222B] sm:text-3xl lg:text-[2.25rem]">
             {heading}
           </h2>
         </ScrollReveal>

@@ -36,7 +36,9 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(html).toContain("#F7EDFC");
     expect(html).toContain("#FAF9FB");
     expect(html).toContain("#2A222B");
-    expect(html).toContain("font-serif");
+    expect(html).toContain("font-display");
+    expect(html).toContain("font-semibold");
+    expect(html).not.toContain("font-serif");
     expect(html).toContain("tf-btn-primary");
     expect(html).toContain("กลับสู่หน้าพอร์ทัลหลัก");
     expect(html).toContain("เซสชันปลอดภัย 12 ชม.");

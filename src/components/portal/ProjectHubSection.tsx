@@ -74,7 +74,7 @@ export function ProjectHubSection({
           <p className="mb-3 font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
             PROJECT PORTAL HUB
           </p>
-          <h2 className="font-serif text-3xl font-normal leading-[1.32] text-[#2A222B] sm:text-4xl lg:text-[2.75rem]">
+          <h2 className="font-display text-3xl font-semibold leading-[1.28] text-[#2A222B] sm:text-4xl lg:text-[2.65rem]">
             {title}
           </h2>
           {subtitle.trim().length > 0 && (

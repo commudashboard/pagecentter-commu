@@ -194,7 +194,7 @@ export function ShowcaseLightbox({ item, onClose }: ShowcaseLightboxProps) {
 
                 <h3
                   id="showcase-lightbox-title"
-                  className="mt-2 font-serif text-lg font-normal leading-[1.35] text-white sm:text-2xl"
+                  className="mt-2 font-display text-lg font-semibold leading-[1.32] text-white sm:text-2xl"
                 >
                   {item.title}
                 </h3>

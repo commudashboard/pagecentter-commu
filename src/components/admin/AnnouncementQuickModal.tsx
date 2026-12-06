@@ -220,7 +220,7 @@ export function AnnouncementQuickModal({
             <div>
               <h2
                 id="quick-announcement-title"
-                className="font-serif text-xl font-normal leading-[1.32] text-[#2A222B]"
+                className="font-display text-xl font-semibold leading-[1.3] text-[#2A222B]"
               >
                 จัดการแถบประกาศแจ้งเตือนหน้าเว็บ
               </h2>

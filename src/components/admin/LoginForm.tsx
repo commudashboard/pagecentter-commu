@@ -162,7 +162,7 @@ export function LoginForm() {
             </div>
           </div>
 
-          <h1 className="mt-5 font-serif text-[1.85rem] font-normal leading-[1.32] text-[#2A222B] sm:text-[2.45rem] sm:leading-[1.28] lg:text-[3.15rem] lg:leading-[1.24]">
+          <h1 className="mt-5 font-display text-[1.85rem] font-semibold leading-[1.28] text-[#2A222B] sm:text-[2.45rem] sm:leading-[1.24] lg:text-[3.05rem] lg:leading-[1.22]">
             จัดการพอร์ทัลและสื่อสารทีมได้จากจุดเดียว
           </h1>
 
@@ -244,7 +244,7 @@ export function LoginForm() {
             </div>
 
             <div className="mt-5">
-              <h2 className="font-serif text-[1.75rem] font-normal leading-[1.32] text-[#2A222B] sm:text-[2rem]">
+              <h2 className="font-display text-[1.7rem] font-semibold leading-[1.28] text-[#2A222B] sm:text-[1.95rem]">
                 เข้าสู่ระบบผู้ดูแลระบบ
               </h2>
               <p className="mt-1.5 text-sm leading-[1.6] text-[#5E5560]">

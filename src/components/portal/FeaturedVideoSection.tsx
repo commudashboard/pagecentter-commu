@@ -371,7 +371,7 @@ export function FeaturedVideoSection({ settings }: FeaturedVideoSectionProps) {
                 </p>
               )}
               {title.length > 0 && (
-                <h2 className="font-serif text-3xl font-normal leading-[1.32] text-[#2A222B] sm:text-4xl lg:text-[2.75rem]">
+                <h2 className="font-display text-3xl font-semibold leading-[1.28] text-[#2A222B] sm:text-4xl lg:text-[2.65rem]">
                   {title}
                 </h2>
               )}

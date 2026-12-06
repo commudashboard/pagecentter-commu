@@ -541,7 +541,7 @@ export function AdminDashboard({
                 </button>
 
                 <div className="min-w-0">
-                  <h1 className="truncate font-serif text-xl font-normal leading-[1.3] text-[#2A222B] sm:text-2xl">
+                  <h1 className="truncate font-display text-xl font-semibold leading-[1.28] text-[#2A222B] sm:text-2xl">
                     {activeTabMeta.label}
                   </h1>
                   <p className="hidden truncate text-xs text-[#5E5560] sm:block">

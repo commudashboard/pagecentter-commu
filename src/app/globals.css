@@ -2,14 +2,16 @@
 
 @theme inline {
   --font-sans:
-    var(--font-ibm-thai), "IBM Plex Sans Thai", ui-sans-serif, system-ui,
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro TH",
+    var(--font-apple-latin), var(--font-apple-thai), "Sukhumvit Set",
+    "Thonburi", "Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui,
     sans-serif;
-  --font-serif:
-    var(--font-editorial-latin), var(--font-editorial-thai), "Noto Serif Thai",
-    Georgia, serif;
   --font-display:
-    var(--font-space-grotesk), var(--font-ibm-thai), ui-sans-serif, system-ui,
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro TH",
+    var(--font-apple-latin), var(--font-apple-thai), "Sukhumvit Set",
+    "Thonburi", "Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui,
     sans-serif;
+  --font-serif: var(--font-display);
 }
 
 .portal-theme {

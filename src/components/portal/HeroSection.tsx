@@ -91,7 +91,7 @@ export function HeroSection({
                 variants={createPopUpVariants({ delay: 0.08, yOffset: 22 })}
                 initial="hidden"
                 animate="visible"
-                className="font-serif text-[2.25rem] font-normal leading-[1.32] text-[#2A222B] sm:text-[3.1rem] sm:leading-[1.28] lg:text-[3.65rem] lg:leading-[1.24]"
+                className="font-display text-[2.2rem] font-semibold leading-[1.28] text-[#2A222B] sm:text-[3rem] sm:leading-[1.24] lg:text-[3.5rem] lg:leading-[1.2]"
               >
                 {settings.heroHeadline}
               </motion.h1>

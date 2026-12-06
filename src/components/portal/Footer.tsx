@@ -12,7 +12,7 @@ export function Footer({ siteTitle, footerText }: FooterProps) {
       {/* Typeform Editorial Bottom CTA Band */}
       <section className="bg-[#FAF9FB] px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-10">
         <div className="mx-auto max-w-4xl">
-          <h2 className="text-balance font-serif text-3xl font-normal leading-[1.32] text-[#2A222B] sm:text-4xl lg:text-[2.65rem]">
+          <h2 className="text-balance font-display text-3xl font-semibold leading-[1.28] text-[#2A222B] sm:text-4xl lg:text-[2.55rem]">
             พร้อมเข้าใช้งานระบบงานของทีมแล้วหรือยัง?
           </h2>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
