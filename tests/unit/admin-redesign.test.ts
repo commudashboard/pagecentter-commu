@@ -17,7 +17,11 @@ import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCen
 import { AnnouncementQuickModal } from "@/components/admin/AnnouncementQuickModal";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { DEFAULT_SITE_SETTINGS } from "@/components/admin/helpers";
+import { LinksManager } from "@/components/admin/LinksManager";
 import { LoginForm } from "@/components/admin/LoginForm";
+import { SecurityManager } from "@/components/admin/SecurityManager";
+import { SettingsManager } from "@/components/admin/SettingsManager";
+import { ShowcaseManager } from "@/components/admin/ShowcaseManager";
 
 describe("Admin & Login Typeform Light redesign", () => {
   test("LoginForm renders full-viewport 50/50 Typeform Light editorial split layout with mobile-first form focus", () => {
@@ -251,5 +255,138 @@ describe("Admin & Login Typeform Light redesign", () => {
     );
     expect(offHtml).toContain("ประกาศแจ้งเตือน: ปิดอยู่");
     expect(offHtml).toContain("เปิดใช้งาน");
+  });
+
+  test("ShowcaseManager renders full-width xl:grid-cols-12 split workspace with scrollable sticky upload card and Typeform Light styling", () => {
+    const html = renderToStaticMarkup(
+      createElement(ShowcaseManager, {
+        items: [
+          {
+            id: "s-1",
+            title: "งานห้องประชุมใหญ่",
+            caption: "ติดตั้งระบบควบคุมภาพเสียง",
+            category: "Operations",
+            imageUrl: "/placeholders/showcase-1.svg",
+            storageKey: null,
+            sortOrder: 0,
+            isVisible: true,
+            createdAt: "2026-12-06T00:00:00.000Z",
+            updatedAt: "2026-12-06T00:00:00.000Z",
+          },
+          {
+            id: "s-2",
+            title: "ศูนย์ปฏิบัติการสื่อสาร",
+            caption: "ดูแลเครือข่ายทีมงาน",
+            category: "Infrastructure",
+            imageUrl: "/placeholders/showcase-2.svg",
+            storageKey: null,
+            sortOrder: 1,
+            isVisible: true,
+            createdAt: "2026-12-06T00:00:00.000Z",
+            updatedAt: "2026-12-06T00:00:00.000Z",
+          },
+        ],
+        onItemsChange: vi.fn(),
+        onNotify: vi.fn(),
+        onUnauthorized: vi.fn(),
+      }),
+    );
+
+    expect(html).toContain("xl:grid-cols-12");
+    expect(html).toContain("xl:col-span-5");
+    expect(html).toContain("xl:col-span-7");
+    expect(html).toContain("xl:max-h-[calc(100vh-116px)]");
+    expect(html).toContain("xl:overflow-y-auto");
+    expect(html).toContain("ฝั่งซ้าย (คี่)");
+    expect(html).toContain("ฝั่งขวา (คู่)");
+    expect(html).toContain("tf-btn-primary");
+    expect(html).not.toContain("bg-slate-900");
+    expect(html).not.toContain("bg-cyan-50");
+    expect(html).not.toContain("border-slate-200");
+  });
+
+  test("LinksManager renders full-width xl:grid-cols-12 split workspace with 2xl:grid-cols-2 link grid and Typeform lavender icon badges", () => {
+    const html = renderToStaticMarkup(
+      createElement(LinksManager, {
+        links: [
+          {
+            id: "l-1",
+            title: "ตาราง OT ประจำเดือน",
+            description: "ลงเวลาและตรวจสอบตาราง OT",
+            url: "https://internal.example.com/ot",
+            iconKey: "CalendarClock",
+            badgeText: "ระบบหลัก",
+            sortOrder: 0,
+            isVisible: true,
+            openInNewTab: true,
+            createdAt: "2026-12-06T00:00:00.000Z",
+            updatedAt: "2026-12-06T00:00:00.000Z",
+          },
+        ],
+        onLinksChange: vi.fn(),
+        onNotify: vi.fn(),
+        onUnauthorized: vi.fn(),
+      }),
+    );
+
+    expect(html).toContain("xl:grid-cols-12");
+    expect(html).toContain("xl:col-span-5");
+    expect(html).toContain("xl:col-span-7");
+    expect(html).toContain("xl:max-h-[calc(100vh-116px)]");
+    expect(html).toContain("xl:overflow-y-auto");
+    expect(html).toContain("2xl:grid-cols-2");
+    expect(html).toContain("bg-[#F7EDFC]");
+    expect(html).toContain("text-[#8A45A3]");
+    expect(html).toContain("tf-btn-primary");
+    expect(html).not.toContain("bg-slate-900");
+    expect(html).not.toContain("bg-cyan-600");
+    expect(html).not.toContain("border-slate-200");
+  });
+
+  test("SettingsManager renders full-width xl:grid-cols-12 two-column studio layout and uses mergeExternalSettings for non-destructive sync", () => {
+    const html = renderToStaticMarkup(
+      createElement(SettingsManager, {
+        settings: DEFAULT_SITE_SETTINGS,
+        onSettingsChange: vi.fn(),
+        onNotify: vi.fn(),
+        onUnauthorized: vi.fn(),
+      }),
+    );
+
+    expect(html).toContain("xl:grid-cols-12");
+    expect(html).toContain("xl:col-span-7");
+    expect(html).toContain("xl:col-span-5");
+    expect(html).toContain("tf-btn-primary");
+    expect(html).toContain("settings-featured-video-url");
+    expect(html).not.toContain("bg-slate-900");
+    expect(html).not.toContain("focus:border-cyan-600");
+    expect(html).not.toContain("border-slate-200");
+
+    const source = readFileSync(
+      path.join(process.cwd(), "src/components/admin/SettingsManager.tsx"),
+      "utf8",
+    );
+    expect(source).toContain("mergeExternalSettings");
+  });
+
+  test("SecurityManager renders full-width xl:grid-cols-12 split layout with deep plum active session card and Typeform Light controls", () => {
+    const html = renderToStaticMarkup(
+      createElement(SecurityManager, {
+        admin: { id: "adm-1", username: "admin" },
+        onNotify: vi.fn(),
+        onUnauthorized: vi.fn(),
+        onLogout: vi.fn(),
+        loggingOut: false,
+      }),
+    );
+
+    expect(html).toContain("xl:grid-cols-12");
+    expect(html).toContain("xl:col-span-7");
+    expect(html).toContain("xl:col-span-5");
+    expect(html).toContain("bg-[#2A222B]");
+    expect(html).toContain("tf-btn-primary");
+    expect(html).not.toContain("bg-slate-900");
+    expect(html).not.toContain("focus:border-cyan-600");
+    expect(html).not.toContain("border-slate-200");
   });
 });
