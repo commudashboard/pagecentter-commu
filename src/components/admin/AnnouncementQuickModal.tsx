@@ -200,7 +200,7 @@ export function AnnouncementQuickModal({
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A222B]/45 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#2A222B]/45 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-announcement-title"
@@ -209,7 +209,7 @@ export function AnnouncementQuickModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-xl overflow-hidden rounded-[28px] border border-[#E5E1E5] bg-white shadow-[0_32px_80px_-20px_rgba(42,34,43,0.36)] focus:outline-none"
+        className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-[28px] border border-[#E5E1E5] bg-white shadow-[0_32px_80px_-20px_rgba(42,34,43,0.36)] focus:outline-none"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[#EFEBF0] bg-[#FAF9FB] px-6 py-5">

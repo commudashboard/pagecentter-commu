@@ -40,6 +40,15 @@ interface AdminDashboardProps {
   initialShowcase: ShowcaseItemDto[];
 }
 
+const DRAWER_FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "textarea:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
+
 export function AdminDashboard({
   admin,
   initialSettings,
@@ -48,6 +57,8 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const router = useRouter();
   const toastIdRef = useRef(0);
+  const mobileDrawerRef = useRef<HTMLDivElement | null>(null);
+  const mobileDrawerCloseRef = useRef<HTMLButtonElement | null>(null);
 
   const [activeTab, setActiveTab] = useState<AdminTabId>("showcase");
   const [settings, setSettings] = useState<SiteSettingDto>(initialSettings);
@@ -71,20 +82,85 @@ export function AdminDashboard({
     });
   }, []);
 
-  // Close mobile drawer on Escape
+  // Mobile drawer focus management, body scroll lock, Escape close, and Tab trap
   useEffect(() => {
     if (!mobileMenuOpen) {
       return;
     }
 
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    if (mobileDrawerCloseRef.current) {
+      mobileDrawerCloseRef.current.focus();
+    } else {
+      mobileDrawerRef.current?.focus();
+    }
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
         setMobileMenuOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab") {
+        return;
+      }
+
+      const container = mobileDrawerRef.current;
+      if (!container) {
+        return;
+      }
+
+      const focusable = Array.from(
+        container.querySelectorAll<HTMLElement>(DRAWER_FOCUSABLE_SELECTOR),
+      );
+      if (focusable.length === 0) {
+        event.preventDefault();
+        container.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey) {
+        if (
+          active === first ||
+          active === container ||
+          !(active instanceof Node) ||
+          !container.contains(active)
+        ) {
+          event.preventDefault();
+          last.focus();
+        }
+        return;
+      }
+
+      if (
+        active === last ||
+        !(active instanceof Node) ||
+        !container.contains(active)
+      ) {
+        event.preventDefault();
+        first.focus();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previouslyFocused && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
+    };
   }, [mobileMenuOpen]);
 
   const handleUnauthorized = useCallback(() => {
@@ -176,7 +252,9 @@ export function AdminDashboard({
         aria-haspopup="dialog"
         aria-expanded={announcementModalOpen}
         className={`group inline-flex min-h-[46px] cursor-pointer items-center justify-between gap-2.5 rounded-full border-2 py-1.5 pr-2 pl-2.5 text-left transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] active:scale-[0.98] ${
-          compactFullWidth ? "w-full max-w-xl" : "max-w-[540px]"
+          compactFullWidth
+            ? "w-full max-w-xl"
+            : "xl:max-w-[420px] 2xl:max-w-[540px]"
         } ${
           isAnnouncementLive
             ? "border-[#A25FBA] bg-[#2A222B] text-white shadow-[0_12px_28px_-10px_rgba(138,69,163,0.52)] hover:bg-[#3A2E3D] hover:shadow-[0_16px_34px_-10px_rgba(138,69,163,0.68)]"
@@ -264,6 +342,7 @@ export function AdminDashboard({
 
           {isMobileDrawer && (
             <button
+              ref={mobileDrawerCloseRef}
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="ปิดแถบเมนู"
@@ -276,7 +355,7 @@ export function AdminDashboard({
 
         {/* Navigation Tabs + Live Snapshot */}
         <div className="flex-1 overflow-y-auto px-3.5 py-4">
-          <p className="mb-2 px-2.5 font-display text-[11px] font-semibold tracking-[0.08em] text-[#8A7F8D] uppercase">
+          <p className="mb-2 px-2.5 font-display text-[11px] font-semibold tracking-[0.08em] text-[#5E5560] uppercase">
             WORKSPACE
           </p>
 
@@ -435,7 +514,11 @@ export function AdminDashboard({
             aria-modal="true"
             aria-label="เมนูการจัดการระบบ"
           >
-            <div className="h-full w-[280px] max-w-[85vw] bg-white shadow-2xl">
+            <div
+              ref={mobileDrawerRef}
+              tabIndex={-1}
+              className="h-full w-[280px] max-w-[85vw] bg-white shadow-2xl focus:outline-none"
+            >
               {renderSidebarContent(true)}
             </div>
           </div>
@@ -445,9 +528,9 @@ export function AdminDashboard({
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Full-Width Sticky Top Command Bar */}
           <header className="sticky top-0 z-30 border-b border-[#E5E1E5] bg-[#FAF9FB]/94 backdrop-blur-md">
-            <div className="flex w-full items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:gap-4 lg:px-8 xl:px-10">
+            <div className="flex w-full items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:items-center xl:gap-4 xl:px-10">
               {/* Left: Mobile Drawer Button + Active Section Title */}
-              <div className="flex min-w-0 items-center gap-3 lg:justify-self-start">
+              <div className="flex min-w-0 items-center gap-3 xl:justify-self-start">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
@@ -467,18 +550,18 @@ export function AdminDashboard({
                 </div>
               </div>
 
-              {/* Center (Desktop lg+): Eye-Catching Center Announcement Spotlight Pill */}
-              <div className="hidden lg:flex lg:justify-self-center">
+              {/* Center (Wide Desktop xl+): Eye-Catching Center Announcement Spotlight Pill */}
+              <div className="hidden xl:flex xl:min-w-0 xl:justify-self-center">
                 {renderAnnouncementButton(false)}
               </div>
 
               {/* Right: Live Portal Preview Button */}
-              <div className="flex shrink-0 items-center gap-2 lg:justify-self-end">
+              <div className="flex shrink-0 items-center gap-2 xl:justify-self-end">
                 <a
                   href="/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="tf-btn-secondary inline-flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] sm:px-4 sm:text-sm"
+                  className="tf-btn-secondary inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap px-3.5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] sm:px-4 sm:text-sm"
                 >
                   <ExternalLink
                     className="h-4 w-4 text-[#8A45A3]"
@@ -490,8 +573,8 @@ export function AdminDashboard({
               </div>
             </div>
 
-            {/* Dedicated Centered Announcement Row for Mobile & Tablet (< lg) */}
-            <div className="flex justify-center border-t border-[#EFEBF0] bg-white/85 px-4 py-2.5 sm:px-6 lg:hidden">
+            {/* Dedicated Centered Announcement Row below xl (< 1280px, preventing crowding on 375px, 768px & 1024px) */}
+            <div className="flex justify-center border-t border-[#EFEBF0] bg-white/85 px-4 py-2.5 sm:px-6 lg:px-8 xl:hidden">
               {renderAnnouncementButton(true)}
             </div>
           </header>

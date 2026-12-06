@@ -516,7 +516,7 @@ export function ShowcaseManager({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="min-h-[36px] cursor-pointer rounded-xl border border-[#E5E1E5] px-2.5 py-1 text-xs font-medium text-[#2A222B] hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
+                      className="min-h-[44px] cursor-pointer rounded-xl border border-[#E5E1E5] px-3 py-1.5 text-xs font-medium text-[#2A222B] hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] md:min-h-[36px]"
                     >
                       เปลี่ยนรูป
                     </button>
@@ -524,7 +524,7 @@ export function ShowcaseManager({
                       type="button"
                       onClick={resetSelectedFile}
                       aria-label="ล้างรูปที่เลือก"
-                      className="flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-xl text-[#5E5560] hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
+                      className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-[#5E5560] hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] md:min-h-[36px] md:min-w-[36px]"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -624,7 +624,7 @@ export function ShowcaseManager({
                   key={preset}
                   type="button"
                   onClick={() => setCategory(preset)}
-                  className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] ${
+                  className={`min-h-[44px] cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] md:min-h-[32px] md:px-2.5 ${
                     category === preset
                       ? "bg-[#2A222B] text-white"
                       : "bg-[#F5F3F6] text-[#5E5560] hover:bg-[#EFEBF0] hover:text-[#2A222B]"
@@ -798,7 +798,7 @@ export function ShowcaseManager({
                             />
                           </div>
                           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                            <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-sm text-[#2A222B]">
+                            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[#2A222B] md:min-h-[40px]">
                               <input
                                 type="checkbox"
                                 checked={editVisible}
@@ -814,7 +814,7 @@ export function ShowcaseManager({
                                 type="button"
                                 onClick={cancelEditing}
                                 disabled={isBusy}
-                                className="tf-btn-secondary min-h-[40px] cursor-pointer px-3.5 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
+                                className="tf-btn-secondary min-h-[44px] cursor-pointer px-3.5 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] md:min-h-[40px]"
                               >
                                 ยกเลิก
                               </button>
@@ -822,7 +822,7 @@ export function ShowcaseManager({
                                 type="button"
                                 onClick={() => saveEdit(item.id)}
                                 disabled={isBusy}
-                                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#8A45A3] px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#7A3B91] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:opacity-60"
+                                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#8A45A3] px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#7A3B91] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:opacity-60 md:min-h-[40px]"
                               >
                                 {isBusy ? (
                                   <Loader2
@@ -896,7 +896,7 @@ export function ShowcaseManager({
                                 onClick={() => handleMove(item.id, "up")}
                                 disabled={index === 0 || reordering || isBusy}
                                 title="เลื่อนขึ้น"
-                                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1 rounded-xl border border-[#E5E1E5] bg-white px-2.5 py-1.5 text-xs font-medium text-[#2A222B] transition-colors hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:cursor-not-allowed disabled:opacity-40"
+                                className="inline-flex min-h-[44px] md:min-h-[40px] cursor-pointer items-center gap-1 rounded-xl border border-[#E5E1E5] bg-white px-2.5 py-1.5 text-xs font-medium text-[#2A222B] transition-colors hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 <ArrowUp
                                   className="h-3.5 w-3.5"
@@ -913,7 +913,7 @@ export function ShowcaseManager({
                                   isBusy
                                 }
                                 title="เลื่อนลง"
-                                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1 rounded-xl border border-[#E5E1E5] bg-white px-2.5 py-1.5 text-xs font-medium text-[#2A222B] transition-colors hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:cursor-not-allowed disabled:opacity-40"
+                                className="inline-flex min-h-[44px] md:min-h-[40px] cursor-pointer items-center gap-1 rounded-xl border border-[#E5E1E5] bg-white px-2.5 py-1.5 text-xs font-medium text-[#2A222B] transition-colors hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 <ArrowDown
                                   className="h-3.5 w-3.5"
@@ -928,7 +928,7 @@ export function ShowcaseManager({
                                 type="button"
                                 onClick={() => toggleVisibility(item)}
                                 disabled={isBusy || reordering}
-                                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#E5E1E5] bg-white px-3 py-1.5 text-xs font-medium text-[#2A222B] transition-colors hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:opacity-50"
+                                className="inline-flex min-h-[44px] md:min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#E5E1E5] bg-white px-3 py-1.5 text-xs font-medium text-[#2A222B] transition-colors hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:opacity-50"
                               >
                                 {item.isVisible ? (
                                   <>
@@ -952,7 +952,7 @@ export function ShowcaseManager({
                                 type="button"
                                 onClick={() => startEditing(item)}
                                 disabled={isBusy || reordering}
-                                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#E5E1E5] bg-white px-3 py-1.5 text-xs font-medium text-[#2A222B] transition-colors hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:opacity-50"
+                                className="inline-flex min-h-[44px] md:min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#E5E1E5] bg-white px-3 py-1.5 text-xs font-medium text-[#2A222B] transition-colors hover:bg-[#EFEBF0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:opacity-50"
                               >
                                 <Pencil
                                   className="h-3.5 w-3.5"
@@ -964,7 +964,7 @@ export function ShowcaseManager({
                                 type="button"
                                 onClick={() => setDeleteTarget(item)}
                                 disabled={isBusy || reordering}
-                                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] px-3 py-1.5 text-xs font-medium text-[#BE123C] transition-colors hover:bg-[#FFE4E6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:opacity-50"
+                                className="inline-flex min-h-[44px] md:min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] px-3 py-1.5 text-xs font-medium text-[#BE123C] transition-colors hover:bg-[#FFE4E6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] disabled:opacity-50"
                               >
                                 <Trash2
                                   className="h-3.5 w-3.5"

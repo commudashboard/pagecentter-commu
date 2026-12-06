@@ -13,7 +13,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
-import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
+import {
+  AdminNotificationCenter,
+  isFocusLeavingContainer,
+  shouldPauseNotification,
+} from "@/components/admin/AdminNotificationCenter";
 import { AnnouncementQuickModal } from "@/components/admin/AnnouncementQuickModal";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { DEFAULT_SITE_SETTINGS } from "@/components/admin/helpers";
@@ -94,8 +98,26 @@ describe("Admin & Login Typeform Light redesign", () => {
     // Capture-phase Escape listener stops propagation so underlying modals stay open
     expect(source).toContain('addEventListener("keydown", handleKeyDown, true)');
     expect(source).toContain("stopImmediatePropagation()");
-    expect(source).toContain("paused");
-    expect(source).toContain("toast?.id");
+    expect(source).toContain("SpotlightCard");
+    expect(source).toContain("key={toast.id}");
+    expect(source).toContain("relatedTarget");
+    expect(source).toContain('event.key === "Tab"');
+    expect(source).toContain('[aria-modal="true"]');
+
+    // Behavioral pause/focus-leaving helper checks (Review Focus #3)
+    expect(shouldPauseNotification(false, false)).toBe(false);
+    expect(shouldPauseNotification(true, false)).toBe(true);
+    expect(shouldPauseNotification(false, true)).toBe(true);
+    expect(shouldPauseNotification(true, true)).toBe(true);
+
+    const innerButton = {} as Node;
+    const outsideButton = {} as Node;
+    const mockContainer = {
+      contains: (node: Node | null) => node === innerButton,
+    };
+    expect(isFocusLeavingContainer(mockContainer, innerButton)).toBe(false);
+    expect(isFocusLeavingContainer(mockContainer, outsideButton)).toBe(true);
+    expect(isFocusLeavingContainer(mockContainer, null)).toBe(true);
   });
 
   test("AnnouncementQuickModal renders accessible quick-edit dialog with live Hero preview, role=switch, and PATCH /api/admin/settings integration", () => {
@@ -132,6 +154,9 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(openHtml).toContain("tabular-nums");
     expect(openHtml).toContain("/ 300");
     expect(openHtml).toContain("บันทึกประกาศทันที");
+    // Mobile viewport scroll safety (Review Fix #5)
+    expect(openHtml).toContain("max-h-[calc(100dvh-2rem)]");
+    expect(openHtml).toContain("overflow-y-auto");
 
     const hiddenHtml = renderToStaticMarkup(
       createElement(AnnouncementQuickModal, {
@@ -224,7 +249,9 @@ describe("Admin & Login Typeform Light redesign", () => {
 
     expect(liveHtml).toContain("admin-theme");
     expect(liveHtml).toContain("lg:w-[264px]");
-    expect(liveHtml).toContain("lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]");
+    // Single-row 3-column command bar activates at xl (>=1280px) so 1024px-1180px never crowds (Review Fix #3)
+    expect(liveHtml).toContain("xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]");
+    expect(liveHtml).toContain("xl:hidden");
     expect(liveHtml).toContain('role="tablist"');
     expect(liveHtml).toContain("จัดการรูปผลงานทีม");
     expect(liveHtml).toContain("จัดการลิงก์โปรเจกต์");
@@ -234,12 +261,21 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(liveHtml).toContain("ประกาศแจ้งเตือน: เปิดแสดง");
     expect(liveHtml).toContain("แจ้งเปิดใช้งานพอร์ทัลโฉมใหม่");
     expect(liveHtml).toContain("แก้ไขด่วน");
-    // Mobile/tablet dedicated centered row so 768px & 375px never crowd
-    expect(liveHtml).toContain("lg:hidden");
+    // WCAG AA contrast: WORKSPACE heading must not use sub-AA #8A7F8D (Review Fix #7)
+    expect(liveHtml).not.toContain('text-[#8A7F8D] uppercase">WORKSPACE');
     // No narrow max-w-6xl cap and no legacy bottom-right toast container
     expect(liveHtml).not.toContain("max-w-6xl");
     expect(liveHtml).not.toContain("fixed right-4 bottom-4");
     expect(liveHtml).not.toContain("min-h-screen bg-slate-100");
+
+    // Mobile drawer focus trap & body scroll lock contract (Review Fix #4)
+    const dashboardSource = readFileSync(
+      path.join(process.cwd(), "src/components/admin/AdminDashboard.tsx"),
+      "utf8",
+    );
+    expect(dashboardSource).toContain("mobileDrawerRef");
+    expect(dashboardSource).toContain("previouslyFocused");
+    expect(dashboardSource).toContain("document.body.style.overflow");
 
     const offHtml = renderToStaticMarkup(
       createElement(AdminDashboard, {
@@ -300,6 +336,8 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(html).toContain("ฝั่งซ้าย (คี่)");
     expect(html).toContain("ฝั่งขวา (คู่)");
     expect(html).toContain("tf-btn-primary");
+    // Mobile >= 44px touch targets (Review Fix #6)
+    expect(html).toContain("min-h-[44px] md:min-h-[40px]");
     expect(html).not.toContain("bg-slate-900");
     expect(html).not.toContain("bg-cyan-50");
     expect(html).not.toContain("border-slate-200");
@@ -338,6 +376,9 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(html).toContain("bg-[#F7EDFC]");
     expect(html).toContain("text-[#8A45A3]");
     expect(html).toContain("tf-btn-primary");
+    // Mobile >= 44px touch targets & WCAG AA index contrast (Review Fix #6 & #7)
+    expect(html).toContain("min-h-[44px] md:min-h-[40px]");
+    expect(html).not.toContain('text-[#8A7F8D] tabular-nums">#01');
     expect(html).not.toContain("bg-slate-900");
     expect(html).not.toContain("bg-cyan-600");
     expect(html).not.toContain("border-slate-200");
@@ -358,6 +399,8 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(html).toContain("xl:col-span-5");
     expect(html).toContain("tf-btn-primary");
     expect(html).toContain("settings-featured-video-url");
+    // Mobile >= 44px touch targets (Review Fix #6)
+    expect(html).toContain("min-h-[44px] md:min-h-[40px]");
     expect(html).not.toContain("bg-slate-900");
     expect(html).not.toContain("focus:border-cyan-600");
     expect(html).not.toContain("border-slate-200");
@@ -385,6 +428,8 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(html).toContain("xl:col-span-5");
     expect(html).toContain("bg-[#2A222B]");
     expect(html).toContain("tf-btn-primary");
+    // Mobile >= 44px touch targets on show/hide password toggle (Review Fix #6)
+    expect(html).toContain("min-h-[44px] md:min-h-[40px]");
     expect(html).not.toContain("bg-slate-900");
     expect(html).not.toContain("focus:border-cyan-600");
     expect(html).not.toContain("border-slate-200");

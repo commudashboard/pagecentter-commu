@@ -271,7 +271,7 @@ export function SettingsManager({
                 แถบประกาศข่าวสาร (Announcement)
               </h3>
             </div>
-            <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-xl border border-[#E5E1E5] bg-[#FAF9FB] px-3.5 py-1.5 text-sm font-medium text-[#2A222B]">
+            <label className="flex min-h-[44px] md:min-h-[40px] cursor-pointer items-center gap-2.5 rounded-xl border border-[#E5E1E5] bg-[#FAF9FB] px-3.5 py-1.5 text-sm font-medium text-[#2A222B]">
               <input
                 type="checkbox"
                 checked={draft.announcementVisible}
@@ -422,7 +422,7 @@ export function SettingsManager({
                 วิดีโอหลักหน้าเว็บ (Featured Video — Cloudinary)
               </h3>
             </div>
-            <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-xl border border-[#E5E1E5] bg-[#FAF9FB] px-3.5 py-1.5 text-sm font-medium text-[#2A222B]">
+            <label className="flex min-h-[44px] md:min-h-[40px] cursor-pointer items-center gap-2.5 rounded-xl border border-[#E5E1E5] bg-[#FAF9FB] px-3.5 py-1.5 text-sm font-medium text-[#2A222B]">
               <input
                 type="checkbox"
                 checked={draft.featuredVideoEnabled}
@@ -628,7 +628,7 @@ export function SettingsManager({
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#8A45A3] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
+              className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#8A45A3] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               ดูหน้าเว็บจริง

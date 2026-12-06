@@ -135,7 +135,7 @@ export function SecurityManager({
           <button
             type="button"
             onClick={() => setShowPasswords((prev) => !prev)}
-            className="tf-btn-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
+            className="tf-btn-secondary inline-flex min-h-[44px] md:min-h-[40px] cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
           >
             {showPasswords ? (
               <>
