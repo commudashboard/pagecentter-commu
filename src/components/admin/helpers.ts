@@ -1,8 +1,20 @@
+import { hasConfiguredFeaturedVideoUrl } from "@/lib/media/cloudinary-video";
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_UPLOAD_BYTES,
 } from "@/lib/security/upload-constants";
 import type { AllowedIconKey } from "@/lib/security/validation";
+
+export type AdminTabId = "showcase" | "links" | "settings" | "security";
+
+export interface AdminHealthAlert {
+  id: string;
+  severity: "warn" | "info";
+  title: string;
+  description: string;
+  actionLabel: string;
+  targetTab: AdminTabId;
+}
 
 export interface AdminIdentity {
   id: string;
@@ -342,4 +354,143 @@ export function mergeExternalSettings(
     featuredVideoLoop: pick("featuredVideoLoop"),
     updatedAt: nextSaved.updatedAt,
   };
+}
+
+/**
+ * Inspects current live portal configuration (settings, project links, showcase items)
+ * and produces prioritized actionable system alerts (warnings first, then info reminders).
+ */
+export function buildAdminHealthAlerts(input: {
+  settings: SiteSettingDto;
+  links: readonly ProjectLinkDto[];
+  showcase: readonly ShowcaseItemDto[];
+}): AdminHealthAlert[] {
+  const { settings, links, showcase } = input;
+  const warnings: AdminHealthAlert[] = [];
+  const infos: AdminHealthAlert[] = [];
+
+  const visibleLinks = links.filter((link) => link.isVisible);
+  const hiddenLinksCount = links.length - visibleLinks.length;
+  const placeholderLinks = visibleLinks.filter((link) =>
+    link.url.trim().startsWith("#"),
+  );
+
+  const visibleShowcase = showcase.filter((item) => item.isVisible);
+  const hiddenShowcaseCount = showcase.length - visibleShowcase.length;
+  const placeholderShowcase = visibleShowcase.filter(
+    (item) => item.storageKey === null,
+  );
+
+  // Warnings (items that affect portal readiness or user experience)
+  if (placeholderLinks.length > 0) {
+    const names = placeholderLinks
+      .slice(0, 3)
+      .map((l) => l.title)
+      .join(", ");
+    const suffix =
+      placeholderLinks.length > 3
+        ? ` และอีก ${placeholderLinks.length - 3} รายการ`
+        : "";
+    warnings.push({
+      id: "placeholder-links",
+      severity: "warn",
+      title: `มีลิงก์ระบบงาน ${placeholderLinks.length} รายการที่ยังไม่ได้ใส่ URL จริง`,
+      description: `ยังใช้จุดอ้างอิง (#) แทนลิงก์จริง: ${names}${suffix}`,
+      actionLabel: "ไปใส่ลิงก์จริง",
+      targetTab: "links",
+    });
+  }
+
+  if (
+    settings.featuredVideoEnabled &&
+    !hasConfiguredFeaturedVideoUrl(settings.featuredVideoUrl)
+  ) {
+    warnings.push({
+      id: "video-missing-url",
+      severity: "warn",
+      title: "เปิดแสดงโซนวิดีโอไว้ แต่ยังไม่ได้วางลิงก์ Cloudinary",
+      description:
+        "หน้าเว็บจริงจะซ่อนโซนวิดีโอไว้ชั่วคราวจนกว่าจะวางลิงก์วิดีโอจาก Cloudinary ที่ถูกต้อง",
+      actionLabel: "ไปตั้งค่าวิดีโอ",
+      targetTab: "settings",
+    });
+  }
+
+  if (
+    settings.announcementVisible &&
+    settings.announcementText.trim().length === 0
+  ) {
+    warnings.push({
+      id: "announcement-empty",
+      severity: "warn",
+      title: "เปิดแสดงแถบประกาศหน้าแรก แต่ยังไม่มีข้อความ",
+      description:
+        "กรอกข้อความประกาศหรือปิดการแสดงแถบประกาศในแท็บแก้ไขข้อความหน้าเว็บ",
+      actionLabel: "ไปกรอกประกาศ",
+      targetTab: "settings",
+    });
+  }
+
+  if (visibleLinks.length === 0) {
+    warnings.push({
+      id: "no-visible-links",
+      severity: "warn",
+      title: "ยังไม่มีการ์ดลิงก์ระบบงานที่เปิดแสดงบนหน้าเว็บ",
+      description:
+        "เพิ่มหรือเปิดแสดงการ์ดทางลัดระบบงานเพื่อให้ทีมกดเข้าใช้งานได้จากหน้าหลัก",
+      actionLabel: "จัดการลิงก์",
+      targetTab: "links",
+    });
+  }
+
+  if (visibleShowcase.length === 0) {
+    warnings.push({
+      id: "no-visible-showcase",
+      severity: "warn",
+      title: "ยังไม่มีรูปผลงานทีมที่เปิดแสดงบนหน้าเว็บ",
+      description:
+        "อัปโหลดหรือเปิดแสดงรูปภาพผลงานอย่างน้อย 1 รายการในแท็บจัดการรูปผลงานทีม",
+      actionLabel: "จัดการรูปผลงาน",
+      targetTab: "showcase",
+    });
+  }
+
+  // Informational reminders
+  if (placeholderShowcase.length > 0) {
+    infos.push({
+      id: "placeholder-showcase",
+      severity: "info",
+      title: `ยังมีภาพตัวอย่างระบบแสดงอยู่ ${placeholderShowcase.length} ชิ้น`,
+      description:
+        "สามารถอัปโหลดภาพถ่ายผลงานจริงของทีมมาแทนที่ภาพตัวอย่างได้ทุกเมื่อ",
+      actionLabel: "อัปโหลดรูปจริง",
+      targetTab: "showcase",
+    });
+  }
+
+  if (hiddenLinksCount > 0 && visibleLinks.length > 0) {
+    infos.push({
+      id: "hidden-links",
+      severity: "info",
+      title: `มีลิงก์โปรเจกต์ที่ซ่อนอยู่ ${hiddenLinksCount} รายการ`,
+      description:
+        "รายการที่ซ่อนจะไม่แสดงบนหน้าพอร์ทัลสาธารณะจนกว่าจะกดเปิดแสดงผล",
+      actionLabel: "ดูรายการลิงก์",
+      targetTab: "links",
+    });
+  }
+
+  if (hiddenShowcaseCount > 0 && visibleShowcase.length > 0) {
+    infos.push({
+      id: "hidden-showcase",
+      severity: "info",
+      title: `มีรูปผลงานทีมที่ซ่อนอยู่ ${hiddenShowcaseCount} รายการ`,
+      description:
+        "รูปที่ซ่อนจะไม่ถูกนำมานับลำดับสลับซ้าย/ขวาบนหน้าพอร์ทัลสาธารณะ",
+      actionLabel: "ดูรูปผลงาน",
+      targetTab: "showcase",
+    });
+  }
+
+  return [...warnings, ...infos];
 }

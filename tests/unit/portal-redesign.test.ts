@@ -123,7 +123,7 @@ describe("Typeform portal redesign contracts", () => {
       "src/components/portal/Footer.tsx",
       "src/components/admin/LoginForm.tsx",
       "src/components/admin/AdminDashboard.tsx",
-      "src/components/admin/AnnouncementQuickModal.tsx",
+      "src/components/admin/AdminAlertsModal.tsx",
     ];
 
     for (const relPath of headingFiles) {

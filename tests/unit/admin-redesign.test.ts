@@ -12,13 +12,13 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
+import { AdminAlertsModal } from "@/components/admin/AdminAlertsModal";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import {
   AdminNotificationCenter,
   isFocusLeavingContainer,
   shouldPauseNotification,
 } from "@/components/admin/AdminNotificationCenter";
-import { AnnouncementQuickModal } from "@/components/admin/AnnouncementQuickModal";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { DEFAULT_SITE_SETTINGS } from "@/components/admin/helpers";
 import { LinksManager } from "@/components/admin/LinksManager";
@@ -122,70 +122,71 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(isFocusLeavingContainer(mockContainer, null)).toBe(true);
   });
 
-  test("AnnouncementQuickModal renders accessible quick-edit dialog with live Hero preview, role=switch, and PATCH /api/admin/settings integration", () => {
+  test("AdminAlertsModal renders system health alerts with jump-to-tab CTAs, healthy empty state, and pointerDown backdrop guard", () => {
     const closedHtml = renderToStaticMarkup(
-      createElement(AnnouncementQuickModal, {
+      createElement(AdminAlertsModal, {
         open: false,
-        initialText: "ประกาศทดสอบ",
-        initialVisible: true,
+        alerts: [],
         onClose: vi.fn(),
-        onSaved: vi.fn(),
-        onNotify: vi.fn(),
-        onUnauthorized: vi.fn(),
+        onNavigateTab: vi.fn(),
       }),
     );
     expect(closedHtml).toBe("");
 
-    const openHtml = renderToStaticMarkup(
-      createElement(AnnouncementQuickModal, {
+    const alertsHtml = renderToStaticMarkup(
+      createElement(AdminAlertsModal, {
         open: true,
-        initialText: "แจ้งปิดปรับปรุงห้องประชุมเวลา 17:00 น.",
-        initialVisible: true,
+        alerts: [
+          {
+            id: "placeholder-links",
+            severity: "warn",
+            title: "มีลิงก์ระบบงาน 1 รายการที่ยังไม่ได้ใส่ URL จริง",
+            description: "รายการที่ยังใช้ #: ตาราง OT ประจำเดือน",
+            actionLabel: "ไปใส่ลิงก์จริง",
+            targetTab: "links",
+          },
+          {
+            id: "hidden-showcase",
+            severity: "info",
+            title: "มีรูปผลงานทีมที่ซ่อนอยู่ 1 รายการ",
+            description: "สามารถเปิดแสดงผลได้ทุกเมื่อจากแท็บจัดการรูปผลงาน",
+            actionLabel: "ดูรูปผลงาน",
+            targetTab: "showcase",
+          },
+        ],
         onClose: vi.fn(),
-        onSaved: vi.fn(),
-        onNotify: vi.fn(),
-        onUnauthorized: vi.fn(),
+        onNavigateTab: vi.fn(),
       }),
     );
-    expect(openHtml).toContain('role="dialog"');
-    expect(openHtml).toContain('aria-modal="true"');
-    expect(openHtml).toContain("z-50");
-    expect(openHtml).toContain('role="switch"');
-    expect(openHtml).toContain('aria-checked="true"');
-    expect(openHtml).toContain("แจ้งปิดปรับปรุงห้องประชุมเวลา 17:00 น.");
-    expect(openHtml).toContain("tabular-nums");
-    expect(openHtml).toContain("/ 300");
-    expect(openHtml).toContain("บันทึกประกาศทันที");
-    // Mobile viewport scroll safety (Review Fix #5)
-    expect(openHtml).toContain("max-h-[calc(100dvh-2rem)]");
-    expect(openHtml).toContain("overflow-y-auto");
+    expect(alertsHtml).toContain('role="dialog"');
+    expect(alertsHtml).toContain('aria-modal="true"');
+    expect(alertsHtml).toContain("z-50");
+    expect(alertsHtml).toContain("ศูนย์แจ้งเตือนระบบหลังบ้าน");
+    expect(alertsHtml).toContain("มีลิงก์ระบบงาน 1 รายการที่ยังไม่ได้ใส่ URL จริง");
+    expect(alertsHtml).toContain("ไปใส่ลิงก์จริง");
+    expect(alertsHtml).toContain("ดูรูปผลงาน");
+    expect(alertsHtml).toContain("max-h-[calc(100dvh-2rem)]");
+    expect(alertsHtml).toContain("overflow-y-auto");
 
-    const hiddenHtml = renderToStaticMarkup(
-      createElement(AnnouncementQuickModal, {
+    const healthyHtml = renderToStaticMarkup(
+      createElement(AdminAlertsModal, {
         open: true,
-        initialText: "ข้อความที่ซ่อนอยู่",
-        initialVisible: false,
+        alerts: [],
         onClose: vi.fn(),
-        onSaved: vi.fn(),
-        onNotify: vi.fn(),
-        onUnauthorized: vi.fn(),
+        onNavigateTab: vi.fn(),
       }),
     );
-    expect(hiddenHtml).toContain('aria-checked="false"');
-    expect(hiddenHtml).toContain("แถบประกาศถูกซ่อนบนหน้าแรก");
+    expect(healthyHtml).toContain("ระบบพร้อมใช้งานครบถ้วน");
 
     const source = readFileSync(
-      path.join(process.cwd(), "src/components/admin/AnnouncementQuickModal.tsx"),
+      path.join(process.cwd(), "src/components/admin/AdminAlertsModal.tsx"),
       "utf8",
     );
-    expect(source).toContain('"/api/admin/settings"');
-    expect(source).toContain('method: "PATCH"');
-    expect(source).toContain("announcementVisible");
-    expect(source).toContain("announcementText");
+    expect(source).toContain("pointerDownOnBackdropRef");
     expect(source).toContain("previouslyFocused");
   });
 
-  test("ConfirmDialog uses Typeform Light modal styling while keeping dialog accessibility", () => {
+  test("ConfirmDialog uses Typeform Light modal styling, dialog accessibility, and pointerDown backdrop guard", () => {
     const html = renderToStaticMarkup(
       createElement(ConfirmDialog, {
         open: true,
@@ -203,9 +204,15 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(html).toContain("#BE123C");
     expect(html).not.toContain("bg-slate-950");
     expect(html).not.toContain("border-slate-200");
+
+    const confirmSource = readFileSync(
+      path.join(process.cwd(), "src/components/admin/ConfirmDialog.tsx"),
+      "utf8",
+    );
+    expect(confirmSource).toContain("pointerDownOnBackdropRef");
   });
 
-  test("AdminDashboard renders edge-to-edge full-width shell (no max-w-6xl), 264px left sidebar, and prominent centered Announcement button", () => {
+  test("AdminDashboard renders edge-to-edge full-width shell (no max-w-6xl), 264px left sidebar, and prominent centered System Alerts button", () => {
     const sampleShowcase = [
       {
         id: "sc-1",
@@ -225,7 +232,7 @@ describe("Admin & Login Typeform Light redesign", () => {
         id: "lk-1",
         title: "ตาราง OT ประจำเดือน",
         description: "ตรวจสอบเวร OT",
-        url: "https://internal.example.com/ot",
+        url: "#ot-schedule",
         iconKey: "CalendarClock",
         badgeText: "หลัก",
         sortOrder: 0,
@@ -236,7 +243,7 @@ describe("Admin & Login Typeform Light redesign", () => {
       },
     ];
 
-    const liveHtml = renderToStaticMarkup(
+    const warnHtml = renderToStaticMarkup(
       createElement(AdminDashboard, {
         admin: { id: "adm-1", username: "admin" },
         initialSettings: {
@@ -249,26 +256,25 @@ describe("Admin & Login Typeform Light redesign", () => {
       }),
     );
 
-    expect(liveHtml).toContain("admin-theme");
-    expect(liveHtml).toContain("lg:w-[264px]");
+    expect(warnHtml).toContain("admin-theme");
+    expect(warnHtml).toContain("lg:w-[264px]");
     // Single-row 3-column command bar activates at xl (>=1280px) so 1024px-1180px never crowds (Review Fix #3)
-    expect(liveHtml).toContain("xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]");
-    expect(liveHtml).toContain("xl:hidden");
-    expect(liveHtml).toContain('role="tablist"');
-    expect(liveHtml).toContain("จัดการรูปผลงานทีม");
-    expect(liveHtml).toContain("จัดการลิงก์โปรเจกต์");
-    expect(liveHtml).toContain("แก้ไขข้อความหน้าเว็บ");
-    expect(liveHtml).toContain("ความปลอดภัยบัญชี");
-    expect(liveHtml).toContain('aria-haspopup="dialog"');
-    expect(liveHtml).toContain("ประกาศแจ้งเตือน: เปิดแสดง");
-    expect(liveHtml).toContain("แจ้งเปิดใช้งานพอร์ทัลโฉมใหม่");
-    expect(liveHtml).toContain("แก้ไขด่วน");
+    expect(warnHtml).toContain("xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]");
+    expect(warnHtml).toContain("xl:hidden");
+    expect(warnHtml).toContain('role="tablist"');
+    expect(warnHtml).toContain("จัดการรูปผลงานทีม");
+    expect(warnHtml).toContain("จัดการลิงก์โปรเจกต์");
+    expect(warnHtml).toContain("แก้ไขข้อความหน้าเว็บ");
+    expect(warnHtml).toContain("ความปลอดภัยบัญชี");
+    expect(warnHtml).toContain('aria-haspopup="dialog"');
+    expect(warnHtml).toContain("แจ้งเตือนระบบ:");
+    expect(warnHtml).toContain("ตรวจสอบ");
     // WCAG AA contrast: WORKSPACE heading must not use sub-AA #8A7F8D (Review Fix #7)
-    expect(liveHtml).not.toContain('text-[#8A7F8D] uppercase">WORKSPACE');
+    expect(warnHtml).not.toContain('text-[#8A7F8D] uppercase">WORKSPACE');
     // No narrow max-w-6xl cap and no legacy bottom-right toast container
-    expect(liveHtml).not.toContain("max-w-6xl");
-    expect(liveHtml).not.toContain("fixed right-4 bottom-4");
-    expect(liveHtml).not.toContain("min-h-screen bg-slate-100");
+    expect(warnHtml).not.toContain("max-w-6xl");
+    expect(warnHtml).not.toContain("fixed right-4 bottom-4");
+    expect(warnHtml).not.toContain("min-h-screen bg-slate-100");
 
     // Mobile drawer focus trap & body scroll lock contract (Review Fix #4)
     const dashboardSource = readFileSync(
@@ -279,20 +285,30 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(dashboardSource).toContain("previouslyFocused");
     expect(dashboardSource).toContain("document.body.style.overflow");
 
-    const offHtml = renderToStaticMarkup(
+    const healthyHtml = renderToStaticMarkup(
       createElement(AdminDashboard, {
         admin: { id: "adm-1", username: "admin" },
         initialSettings: {
           ...DEFAULT_SITE_SETTINGS,
-          announcementVisible: false,
-          announcementText: "",
+          announcementVisible: true,
+          announcementText: "ประกาศปกติ",
+          featuredVideoEnabled: false,
         },
-        initialLinks: sampleLinks,
-        initialShowcase: sampleShowcase,
+        initialLinks: [
+          {
+            ...sampleLinks[0],
+            url: "https://internal.example.com/ot",
+          },
+        ],
+        initialShowcase: [
+          {
+            ...sampleShowcase[0],
+            storageKey: "uploaded.png",
+          },
+        ],
       }),
     );
-    expect(offHtml).toContain("ประกาศแจ้งเตือน: ปิดอยู่");
-    expect(offHtml).toContain("เปิดใช้งาน");
+    expect(healthyHtml).toContain("ระบบพร้อมใช้งานครบถ้วน");
   });
 
   test("ShowcaseManager renders full-width xl:grid-cols-12 split workspace with scrollable sticky upload card and Typeform Light styling", () => {

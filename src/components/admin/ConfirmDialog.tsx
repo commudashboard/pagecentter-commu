@@ -35,6 +35,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
+  const pointerDownOnBackdropRef = useRef(false);
 
   useEffect(() => {
     if (!open) {
@@ -127,10 +128,18 @@ export function ConfirmDialog({
 
   return (
     <div
+      onPointerDown={(event) => {
+        pointerDownOnBackdropRef.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) {
+        if (
+          pointerDownOnBackdropRef.current &&
+          event.target === event.currentTarget &&
+          !busy
+        ) {
           onCancel();
         }
+        pointerDownOnBackdropRef.current = false;
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A222B]/45 p-4 backdrop-blur-xs"
       role="dialog"

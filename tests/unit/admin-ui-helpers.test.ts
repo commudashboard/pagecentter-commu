@@ -5,6 +5,7 @@ import { MAX_UPLOAD_BYTES } from "@/lib/security/upload-constants";
 import {
   ADMIN_TOAST_ERROR_MS,
   ADMIN_TOAST_SUCCESS_MS,
+  buildAdminHealthAlerts,
   DEFAULT_SITE_SETTINGS,
   extractApiError,
   formatFileSize,
@@ -253,5 +254,125 @@ describe("admin UI helpers", () => {
     const reducedMotionBlock = css.slice(reducedMotionIdx);
     expect(reducedMotionBlock).toContain(".admin-toast-progress");
     expect(reducedMotionBlock).toContain(".admin-live-dot-ring");
+  });
+
+  test("buildAdminHealthAlerts detects placeholder links, unconfigured video, empty visible announcement, hidden items, and placeholder showcase photos", () => {
+    const alerts = buildAdminHealthAlerts({
+      settings: {
+        ...DEFAULT_SITE_SETTINGS,
+        announcementVisible: true,
+        announcementText: "   ",
+        featuredVideoEnabled: true,
+        featuredVideoUrl: "",
+      },
+      links: [
+        {
+          id: "l-1",
+          title: "ตาราง OT ประจำเดือน",
+          description: "",
+          url: "#ot-schedule",
+          iconKey: "CalendarClock",
+          badgeText: null,
+          sortOrder: 0,
+          isVisible: true,
+          openInNewTab: true,
+          createdAt: "",
+          updatedAt: "",
+        },
+        {
+          id: "l-2",
+          title: "ระบบภายในที่ซ่อนอยู่",
+          description: "",
+          url: "https://internal.example.com/hidden",
+          iconKey: "Globe",
+          badgeText: null,
+          sortOrder: 1,
+          isVisible: false,
+          openInNewTab: true,
+          createdAt: "",
+          updatedAt: "",
+        },
+      ],
+      showcase: [
+        {
+          id: "s-1",
+          title: "ภาพตัวอย่างระบบ",
+          caption: "",
+          category: "Operations",
+          imageUrl: "/placeholders/showcase-1.svg",
+          storageKey: null,
+          sortOrder: 0,
+          isVisible: true,
+          createdAt: "",
+          updatedAt: "",
+        },
+        {
+          id: "s-2",
+          title: "ผลงานที่ซ่อน",
+          caption: "",
+          category: "General",
+          imageUrl: "/api/uploads/abc.png",
+          storageKey: "abc.png",
+          sortOrder: 1,
+          isVisible: false,
+          createdAt: "",
+          updatedAt: "",
+        },
+      ],
+    });
+
+    const ids = alerts.map((a) => a.id);
+    expect(ids).toContain("placeholder-links");
+    expect(ids).toContain("video-missing-url");
+    expect(ids).toContain("announcement-empty");
+    expect(ids).toContain("hidden-links");
+    expect(ids).toContain("hidden-showcase");
+    expect(ids).toContain("placeholder-showcase");
+
+    // Warnings sort ahead of info alerts
+    const firstInfoIndex = alerts.findIndex((a) => a.severity === "info");
+    const lastWarnIndex = alerts.map((a) => a.severity).lastIndexOf("warn");
+    expect(lastWarnIndex).toBeLessThan(firstInfoIndex);
+
+    // Clean, fully configured portal returns zero alerts
+    const healthyAlerts = buildAdminHealthAlerts({
+      settings: {
+        ...DEFAULT_SITE_SETTINGS,
+        announcementVisible: true,
+        announcementText: "ระบบทำงานปกติ",
+        featuredVideoEnabled: false,
+        featuredVideoUrl: "",
+      },
+      links: [
+        {
+          id: "l-ok",
+          title: "ตาราง OT",
+          description: "ระบบจริง",
+          url: "https://internal.example.com/ot",
+          iconKey: "CalendarClock",
+          badgeText: null,
+          sortOrder: 0,
+          isVisible: true,
+          openInNewTab: true,
+          createdAt: "",
+          updatedAt: "",
+        },
+      ],
+      showcase: [
+        {
+          id: "s-ok",
+          title: "ผลงานจริงของทีม",
+          caption: "อัปโหลดแล้ว",
+          category: "Operations",
+          imageUrl: "/api/uploads/real.png",
+          storageKey: "real.png",
+          sortOrder: 0,
+          isVisible: true,
+          createdAt: "",
+          updatedAt: "",
+        },
+      ],
+    });
+    expect(healthyAlerts).toEqual([]);
   });
 });

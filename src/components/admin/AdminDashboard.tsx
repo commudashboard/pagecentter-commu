@@ -1,25 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MotionConfig } from "framer-motion";
 import {
+  Bell,
+  BellRing,
+  CheckCircle2,
   ExternalLink,
   FileText,
   Images,
   Link2,
   Loader2,
   LogOut,
-  Megaphone,
   Menu,
   Radio,
   ShieldCheck,
   X,
 } from "lucide-react";
+import { AdminAlertsModal } from "./AdminAlertsModal";
 import { AdminNotificationCenter } from "./AdminNotificationCenter";
-import { AnnouncementQuickModal } from "./AnnouncementQuickModal";
 import {
+  buildAdminHealthAlerts,
   type AdminIdentity,
+  type AdminTabId,
   type AdminToast,
   type ProjectLinkDto,
   type ShowcaseItemDto,
@@ -30,8 +34,6 @@ import { LinksManager } from "./LinksManager";
 import { SecurityManager } from "./SecurityManager";
 import { SettingsManager } from "./SettingsManager";
 import { ShowcaseManager } from "./ShowcaseManager";
-
-type AdminTabId = "showcase" | "links" | "settings" | "security";
 
 interface AdminDashboardProps {
   admin: AdminIdentity;
@@ -59,6 +61,7 @@ export function AdminDashboard({
   const toastIdRef = useRef(0);
   const mobileDrawerRef = useRef<HTMLDivElement | null>(null);
   const mobileDrawerCloseRef = useRef<HTMLButtonElement | null>(null);
+  const drawerPointerDownOnBackdropRef = useRef(false);
 
   const [activeTab, setActiveTab] = useState<AdminTabId>("showcase");
   const [settings, setSettings] = useState<SiteSettingDto>(initialSettings);
@@ -67,7 +70,7 @@ export function AdminDashboard({
   const [toast, setToast] = useState<AdminToast | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
+  const [alertsModalOpen, setAlertsModalOpen] = useState(false);
 
   const dismissToast = useCallback(() => {
     setToast(null);
@@ -239,83 +242,117 @@ export function AdminDashboard({
     settings.featuredVideoEnabled &&
     settings.featuredVideoUrl.trim().length > 0;
 
+  const alerts = useMemo(
+    () => buildAdminHealthAlerts({ settings, links, showcase }),
+    [settings, links, showcase],
+  );
+  const warnCount = alerts.filter((a) => a.severity === "warn").length;
+  const totalAlerts = alerts.length;
+  const topAlert = alerts[0] ?? null;
+
   function selectTab(tabId: AdminTabId) {
     setActiveTab(tabId);
     setMobileMenuOpen(false);
   }
 
-  function renderAnnouncementButton(compactFullWidth: boolean) {
+  function handleNavigateFromAlert(tabId: AdminTabId) {
+    setActiveTab(tabId);
+    setAlertsModalOpen(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function renderAlertsButton(compactFullWidth: boolean) {
+    const hasWarnings = warnCount > 0;
+    const hasAlerts = totalAlerts > 0;
+
     return (
       <button
         type="button"
-        onClick={() => setAnnouncementModalOpen(true)}
+        onClick={() => setAlertsModalOpen(true)}
         aria-haspopup="dialog"
-        aria-expanded={announcementModalOpen}
+        aria-expanded={alertsModalOpen}
         className={`group inline-flex min-h-[46px] cursor-pointer items-center justify-between gap-2.5 rounded-full border-2 py-1.5 pr-2 pl-2.5 text-left transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] active:scale-[0.98] ${
           compactFullWidth
             ? "w-full max-w-xl"
-            : "xl:max-w-[420px] 2xl:max-w-[540px]"
+            : "xl:max-w-[440px] 2xl:max-w-[560px]"
         } ${
-          isAnnouncementLive
-            ? "border-[#A25FBA] bg-[#2A222B] text-white shadow-[0_12px_28px_-10px_rgba(138,69,163,0.52)] hover:bg-[#3A2E3D] hover:shadow-[0_16px_34px_-10px_rgba(138,69,163,0.68)]"
-            : "border-[#F59E0B] bg-[#FEF3C7] text-[#78350F] shadow-[0_10px_24px_-10px_rgba(217,119,6,0.38)] hover:bg-[#FDE68A]"
+          hasWarnings
+            ? "border-[#F59E0B] bg-[#FEF3C7] text-[#78350F] shadow-[0_12px_28px_-10px_rgba(217,119,6,0.42)] hover:bg-[#FDE68A]"
+            : hasAlerts
+              ? "border-[#A25FBA] bg-[#2A222B] text-white shadow-[0_12px_28px_-10px_rgba(138,69,163,0.52)] hover:bg-[#3A2E3D]"
+              : "border-[#2A222B]/15 bg-[#2A222B] text-white shadow-[0_10px_24px_-12px_rgba(42,34,43,0.45)] hover:bg-[#3A2E3D]"
         }`}
       >
-        <div className="flex min-w-0 items-center gap-2.5">
+        <span className="flex min-w-0 items-center gap-2.5">
           <span
             className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-              isAnnouncementLive
-                ? "bg-[#8A45A3] text-white"
-                : "bg-[#D97706] text-white"
+              hasWarnings
+                ? "bg-[#D97706] text-white"
+                : hasAlerts
+                  ? "bg-[#8A45A3] text-white"
+                  : "bg-[#15803D] text-white"
             }`}
           >
-            <Megaphone className="h-4 w-4" aria-hidden="true" />
-            {isAnnouncementLive && (
+            {hasWarnings ? (
+              <BellRing className="h-4 w-4" aria-hidden="true" />
+            ) : hasAlerts ? (
+              <Bell className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            )}
+
+            {hasWarnings && (
               <span
                 aria-hidden="true"
-                className="admin-live-dot-ring pointer-events-none absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#30C963]"
+                className="admin-live-dot-ring pointer-events-none absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#E11D48]"
               />
             )}
             <span
               aria-hidden="true"
               className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ${
-                isAnnouncementLive
-                  ? "bg-[#30C963] ring-[#2A222B]"
-                  : "bg-[#F59E0B] ring-[#FEF3C7]"
+                hasWarnings
+                  ? "bg-[#E11D48] ring-[#FEF3C7]"
+                  : hasAlerts
+                    ? "bg-[#DFC4EB] ring-[#2A222B]"
+                    : "bg-[#30C963] ring-[#2A222B]"
               }`}
             />
           </span>
 
-          <div className="min-w-0">
+          <span className="min-w-0">
             <span
               className={`block truncate text-xs font-semibold leading-tight ${
-                isAnnouncementLive ? "text-[#F7EDFC]" : "text-[#78350F]"
+                hasWarnings ? "text-[#78350F]" : "text-[#F7EDFC]"
               }`}
             >
-              {isAnnouncementLive
-                ? "ประกาศแจ้งเตือน: เปิดแสดง"
-                : "ประกาศแจ้งเตือน: ปิดอยู่"}
+              {hasWarnings
+                ? `แจ้งเตือนระบบ: ควรตรวจสอบ ${warnCount} รายการ`
+                : hasAlerts
+                  ? `แจ้งเตือนระบบ: มีข้อแนะนำ ${totalAlerts} รายการ`
+                  : "แจ้งเตือนระบบ: ระบบพร้อมใช้งานครบถ้วน"}
             </span>
             <span
               className={`block truncate text-[11px] leading-tight ${
-                isAnnouncementLive ? "text-[#D5CBD8]" : "text-[#92400E]"
+                hasWarnings ? "text-[#92400E]" : "text-[#D5CBD8]"
               }`}
             >
-              {isAnnouncementLive
-                ? settings.announcementText.trim()
-                : "กดเพื่อเปิดหรือตั้งข้อความประกาศบนหน้าแรก"}
+              {topAlert
+                ? topAlert.title
+                : "ลิงก์ วิดีโอ ประกาศ และรูปผลงานพร้อมแสดงผลครบ"}
             </span>
-          </div>
-        </div>
+          </span>
+        </span>
 
         <span
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-            isAnnouncementLive
-              ? "bg-white text-[#2A222B] group-hover:bg-[#F7EDFC]"
-              : "bg-[#78350F] text-white group-hover:bg-[#451A03]"
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold tabular-nums transition-colors ${
+            hasWarnings
+              ? "bg-[#78350F] text-white group-hover:bg-[#451A03]"
+              : "bg-white text-[#2A222B] group-hover:bg-[#F7EDFC]"
           }`}
         >
-          {isAnnouncementLive ? "แก้ไขด่วน" : "เปิดใช้งาน"}
+          {hasAlerts ? `ตรวจสอบ (${totalAlerts})` : "ดูสถานะ"}
         </span>
       </button>
     );
@@ -504,10 +541,18 @@ export function AdminDashboard({
         {/* Mobile & Tablet Slide-Over Navigation Drawer */}
         {mobileMenuOpen && (
           <div
+            onPointerDown={(event) => {
+              drawerPointerDownOnBackdropRef.current =
+                event.target === event.currentTarget;
+            }}
             onClick={(event) => {
-              if (event.target === event.currentTarget) {
+              if (
+                drawerPointerDownOnBackdropRef.current &&
+                event.target === event.currentTarget
+              ) {
                 setMobileMenuOpen(false);
               }
+              drawerPointerDownOnBackdropRef.current = false;
             }}
             className="fixed inset-0 z-50 flex bg-[#2A222B]/45 backdrop-blur-xs lg:hidden"
             role="dialog"
@@ -550,9 +595,9 @@ export function AdminDashboard({
                 </div>
               </div>
 
-              {/* Center (Wide Desktop xl+): Eye-Catching Center Announcement Spotlight Pill */}
+              {/* Center (Wide Desktop xl+): Eye-Catching Center System Alerts Pill */}
               <div className="hidden xl:flex xl:min-w-0 xl:justify-self-center">
-                {renderAnnouncementButton(false)}
+                {renderAlertsButton(false)}
               </div>
 
               {/* Right: Live Portal Preview Button */}
@@ -573,9 +618,9 @@ export function AdminDashboard({
               </div>
             </div>
 
-            {/* Dedicated Centered Announcement Row below xl (< 1280px, preventing crowding on 375px, 768px & 1024px) */}
+            {/* Dedicated Centered System Alerts Row below xl (< 1280px) */}
             <div className="flex justify-center border-t border-[#EFEBF0] bg-white/85 px-4 py-2.5 sm:px-6 lg:px-8 xl:hidden">
-              {renderAnnouncementButton(true)}
+              {renderAlertsButton(true)}
             </div>
           </header>
 
@@ -644,15 +689,12 @@ export function AdminDashboard({
           </main>
         </div>
 
-        {/* Quick Announcement Modal triggered by Center Topbar Button */}
-        <AnnouncementQuickModal
-          open={announcementModalOpen}
-          initialText={settings.announcementText}
-          initialVisible={settings.announcementVisible}
-          onClose={() => setAnnouncementModalOpen(false)}
-          onSaved={setSettings}
-          onNotify={notify}
-          onUnauthorized={handleUnauthorized}
+        {/* Admin System Health Alerts Modal triggered by Center Topbar Button */}
+        <AdminAlertsModal
+          open={alertsModalOpen}
+          alerts={alerts}
+          onClose={() => setAlertsModalOpen(false)}
+          onNavigateTab={handleNavigateFromAlert}
         />
 
         {/* Center-Screen Eye-Catching Feedback Notification (z-[60]) */}
