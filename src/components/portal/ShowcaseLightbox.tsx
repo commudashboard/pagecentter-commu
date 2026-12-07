@@ -217,7 +217,7 @@ export function ShowcaseLightbox({
             <div
               data-lightbox-photo={animatePhotoOpen ? "ready" : "static"}
               style={{ transformOrigin: openOrigin ?? "50% 50%" }}
-              className="flex max-h-full max-w-full items-center justify-center"
+              className="flex w-full items-center justify-center"
             >
               {imageError ? (
                 <div
@@ -234,7 +234,7 @@ export function ShowcaseLightbox({
                   src={item.resolvedImageSrc}
                   alt={item.title}
                   onError={() => setImageError(true)}
-                  className="max-h-[46dvh] w-auto max-w-full rounded-[16px] object-contain"
+                  className="h-[46dvh] max-h-[46dvh] w-auto max-w-full rounded-[16px] object-contain"
                 />
               )}
             </div>

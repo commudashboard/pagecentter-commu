@@ -247,6 +247,7 @@ describe("ShowcaseLightbox", () => {
     );
     expect(lightboxReadyHtml).toContain('data-lightbox-photo="ready"');
     expect(lightboxReadyHtml).toContain("transform-origin:24% 38%");
+    expect(lightboxReadyHtml).toContain("h-[46dvh]");
     expect(lightboxReadyHtml).toContain("data-press-icon");
     // Panel, caption, and close button start at resting position (no opacity:0 hide)
     expect(lightboxReadyHtml).not.toContain("opacity:0");
