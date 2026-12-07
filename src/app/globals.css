@@ -311,6 +311,56 @@ a[aria-current]:not([aria-current="false"]) [data-nav-label]::after {
   aspect-ratio: 3 / 2;
 }
 
+/* [UI-004] PTT Global Presence pin pulse and 8px/160ms side slide-out detail card (GPU-only) */
+@keyframes globe-pin-pulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.72;
+  }
+  70%,
+  100% {
+    transform: scale(1.95);
+    opacity: 0;
+  }
+}
+
+@keyframes globe-card-slide-right {
+  from {
+    transform: translateX(-8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes globe-card-slide-left {
+  from {
+    transform: translateX(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.globe-pin-pulse {
+  will-change: transform, opacity;
+  animation: globe-pin-pulse 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-globe-card-panel="right"] {
+    animation: globe-card-slide-right 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  [data-globe-card-panel="left"] {
+    animation: globe-card-slide-left 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -335,7 +385,9 @@ a[aria-current]:not([aria-current="false"]) [data-nav-label]::after {
   .tf-marquee-track-lower,
   .apple-close-ring-orbit,
   .admin-toast-progress,
-  .admin-live-dot-ring {
+  .admin-live-dot-ring,
+  .globe-pin-pulse,
+  [data-globe-card-panel] {
     animation: none !important;
     transform: none !important;
   }

@@ -1,5 +1,6 @@
 import { FeaturedVideoSection } from "@/components/portal/FeaturedVideoSection";
 import { Footer } from "@/components/portal/Footer";
+import { GlobalPresenceSection } from "@/components/portal/GlobalPresenceSection";
 import { HeroSection } from "@/components/portal/HeroSection";
 import { Navbar } from "@/components/portal/Navbar";
 import { ProjectHubSection } from "@/components/portal/ProjectHubSection";
@@ -41,6 +42,8 @@ export default async function HomePage() {
             />
 
             <FeaturedVideoSection settings={settings} />
+
+            <GlobalPresenceSection />
 
             <TeamShowcaseSection
               title={settings.galleryTitle}
