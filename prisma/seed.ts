@@ -85,6 +85,49 @@ const INITIAL_SHOWCASE_ITEMS = [
   },
 ];
 
+export const INITIAL_TEAM_MEMBERS = [
+  {
+    name: "สมชาย วัฒนากูล",
+    role: "หัวหน้าทีมปฏิบัติการสื่อสาร",
+    department: "Command Operations",
+    bio: "ดูแลภาพรวมการประสานงานระบบสื่อสารองค์กรและมาตรฐานความพร้อมของทีมตลอด 24 ชั่วโมง",
+    imageUrl: null,
+    storageKey: null,
+    sortOrder: 1,
+    isVisible: true,
+  },
+  {
+    name: "ณัฐิดา พรหมพิทักษ์",
+    role: "ผู้เชี่ยวชาญระบบห้องประชุมและ Conference",
+    department: "Infrastructure",
+    bio: "รับผิดชอบระบบภาพ เสียง และความเสถียรของห้องประชุมผู้บริหารทั้งในและต่างประเทศ",
+    imageUrl: null,
+    storageKey: null,
+    sortOrder: 2,
+    isVisible: true,
+  },
+  {
+    name: "กิตติพงศ์ เจริญสุข",
+    role: "วิศวกรระบบอัตโนมัติและพอร์ทัลทีม",
+    department: "Team & Automation",
+    bio: "พัฒนาเครื่องมือภายใน แดชบอร์ดติดตามงาน และเชื่อมต่อเวิร์กโฟลว์ลดงานซ้ำซ้อน",
+    imageUrl: null,
+    storageKey: null,
+    sortOrder: 3,
+    isVisible: true,
+  },
+  {
+    name: "พิมพ์ชนก อรุณรุ่ง",
+    role: "ผู้ประสานงานเครือข่ายและสนับสนุนปฏิบัติการ",
+    department: "Operations Support",
+    bio: "ประสานงานตารางปฏิบัติงานนอกเวลา (OT) แจ้งเตือนสถานะ และสนับสนุนผู้ใช้งานทุกสายงาน",
+    imageUrl: null,
+    storageKey: null,
+    sortOrder: 4,
+    isVisible: true,
+  },
+];
+
 /**
  * Idempotently seeds initial portal settings, default project links, and showcase placeholders.
  */
@@ -130,6 +173,13 @@ export async function seedDatabase(client?: PrismaClient): Promise<void> {
     if (showcaseCount === 0) {
       await db.showcaseItem.createMany({
         data: INITIAL_SHOWCASE_ITEMS,
+      });
+    }
+
+    const memberCount = await db.teamMember.count();
+    if (memberCount === 0) {
+      await db.teamMember.createMany({
+        data: INITIAL_TEAM_MEMBERS,
       });
     }
   } finally {

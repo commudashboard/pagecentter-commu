@@ -169,6 +169,94 @@ export const updateShowcaseSchema = z
     message: nonEmptyPatchMessage,
   });
 
+const nullableDepartmentSchema = z
+  .union([z.string(), z.null()])
+  .transform((value) => {
+    if (typeof value !== "string") {
+      return null;
+    }
+    const trimmed = value.trim();
+    return trimmed.length === 0 ? null : trimmed;
+  })
+  .refine((value) => value === null || value.length <= 60, {
+    message: "ชื่อฝ่ายหรือสังกัดต้องไม่เกิน 60 ตัวอักษร",
+  });
+
+const nullableBioSchema = z
+  .union([z.string(), z.null()])
+  .transform((value) => {
+    if (typeof value !== "string") {
+      return null;
+    }
+    const trimmed = value.trim();
+    return trimmed.length === 0 ? null : trimmed;
+  })
+  .refine((value) => value === null || value.length <= 240, {
+    message: "คำแนะนำตัวต้องไม่เกิน 240 ตัวอักษร",
+  });
+
+export const createTeamMemberMetaSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "กรุณากรอกชื่อสมาชิก")
+    .max(100, "ชื่อสมาชิกต้องไม่เกิน 100 ตัวอักษร"),
+  role: z
+    .string()
+    .trim()
+    .min(1, "กรุณากรอกตำแหน่งงาน")
+    .max(120, "ตำแหน่งงานต้องไม่เกิน 120 ตัวอักษร"),
+  department: nullableDepartmentSchema.optional().default(null),
+  bio: nullableBioSchema.optional().default(null),
+  isVisible: formBooleanSchema.default(true),
+});
+
+export const updateTeamMemberJsonSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "กรุณากรอกชื่อสมาชิก")
+      .max(100, "ชื่อสมาชิกต้องไม่เกิน 100 ตัวอักษร")
+      .optional(),
+    role: z
+      .string()
+      .trim()
+      .min(1, "กรุณากรอกตำแหน่งงาน")
+      .max(120, "ตำแหน่งงานต้องไม่เกิน 120 ตัวอักษร")
+      .optional(),
+    department: nullableDepartmentSchema.optional(),
+    bio: nullableBioSchema.optional(),
+    isVisible: z.boolean().optional(),
+    sortOrder: z.number().int().min(0).max(100000).optional(),
+    removePhoto: z.boolean().optional(),
+  })
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: nonEmptyPatchMessage,
+  });
+
+export const updateTeamMemberFormSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "กรุณากรอกชื่อสมาชิก")
+      .max(100, "ชื่อสมาชิกต้องไม่เกิน 100 ตัวอักษร")
+      .optional(),
+    role: z
+      .string()
+      .trim()
+      .min(1, "กรุณากรอกตำแหน่งงาน")
+      .max(120, "ตำแหน่งงานต้องไม่เกิน 120 ตัวอักษร")
+      .optional(),
+    department: nullableDepartmentSchema.optional(),
+    bio: nullableBioSchema.optional(),
+    isVisible: formBooleanSchema.optional(),
+    removePhoto: formBooleanSchema.optional(),
+  })
+  .strict();
+
 export const featuredVideoUrlSchema = z
   .string()
   .trim()

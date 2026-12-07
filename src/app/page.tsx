@@ -5,6 +5,7 @@ import { HeroSection } from "@/components/portal/HeroSection";
 import { Navbar } from "@/components/portal/Navbar";
 import { ProjectHubSection } from "@/components/portal/ProjectHubSection";
 import { PortalMotionConfig } from "@/components/portal/ScrollReveal";
+import { TeamMembersSection } from "@/components/portal/TeamMembersSection";
 import { TeamShowcaseSection } from "@/components/portal/TeamShowcaseSection";
 import { ToolsMarqueeSection } from "@/components/portal/ToolsMarqueeSection";
 import { LOWER_ROW_LOGOS, UPPER_ROW_LOGOS } from "@/config/marquee-logos";
@@ -13,9 +14,10 @@ import { getPortalData, hasActiveFeaturedVideo } from "@/lib/portal-data";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const { settings, links, showcase } = await getPortalData();
+  const { settings, links, showcase, members } = await getPortalData();
   const toolCount = UPPER_ROW_LOGOS.length + LOWER_ROW_LOGOS.length;
   const showFeaturedVideo = hasActiveFeaturedVideo(settings);
+  const showTeamNav = members.length > 0;
 
   return (
     <div className="portal-theme relative min-h-screen overflow-x-clip bg-[#FAF9FB] text-[#2A222B]">
@@ -24,6 +26,7 @@ export default async function HomePage() {
           <Navbar
             siteTitle={settings.siteTitle}
             showVideoNav={showFeaturedVideo}
+            showTeamNav={showTeamNav}
           />
 
           <main className="flex-1">
@@ -52,6 +55,8 @@ export default async function HomePage() {
             />
 
             <ToolsMarqueeSection />
+
+            <TeamMembersSection members={members} />
           </main>
 
           <Footer

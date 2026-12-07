@@ -7,6 +7,7 @@ import { Radio, ShieldCheck } from "lucide-react";
 interface NavbarProps {
   siteTitle: string;
   showVideoNav?: boolean;
+  showTeamNav?: boolean;
 }
 
 const BASE_NAV_LINKS = [
@@ -18,24 +19,32 @@ const BASE_NAV_LINKS = [
 
 export const NAVBAR_COLLAPSE_SCROLL_Y = 24;
 
-export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
+export function Navbar({
+  siteTitle,
+  showVideoNav = false,
+  showTeamNav = false,
+}: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeHref, setActiveHref] = useState<string>("#top");
 
-  const navLinks = showVideoNav
-    ? [
-        BASE_NAV_LINKS[0],
-        BASE_NAV_LINKS[1],
-        { href: "#video", label: "วิดีโอ" },
-        BASE_NAV_LINKS[2],
-        BASE_NAV_LINKS[3],
-      ]
-    : BASE_NAV_LINKS;
+  const navLinks = [
+    BASE_NAV_LINKS[0],
+    BASE_NAV_LINKS[1],
+    ...(showVideoNav ? [{ href: "#video", label: "วิดีโอ" }] : []),
+    BASE_NAV_LINKS[2],
+    BASE_NAV_LINKS[3],
+    ...(showTeamNav ? [{ href: "#team", label: "สมาชิกทีม" }] : []),
+  ];
 
   useEffect(() => {
-    const sectionHrefs = showVideoNav
-      ? ["#top", "#projects", "#video", "#showcase", "#tools"]
-      : ["#top", "#projects", "#showcase", "#tools"];
+    const sectionHrefs = [
+      "#top",
+      "#projects",
+      ...(showVideoNav ? ["#video"] : []),
+      "#showcase",
+      "#tools",
+      ...(showTeamNav ? ["#team"] : []),
+    ];
 
     const syncScrollState = () => {
       setIsScrolled(window.scrollY > NAVBAR_COLLAPSE_SCROLL_Y);
@@ -67,7 +76,7 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
       window.removeEventListener("scroll", syncScrollState);
       window.removeEventListener("hashchange", syncHashState);
     };
-  }, [showVideoNav]);
+  }, [showVideoNav, showTeamNav]);
 
   return (
     <header
@@ -146,7 +155,7 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
       {/* Compact mobile anchor navigation bar */}
       <nav
         aria-label="เมนูนำทางด่วน"
-        className="flex items-center justify-center gap-1 border-t border-[#E5E1E5]/80 bg-[#FAF9FB]/95 px-2 py-1.5 md:hidden"
+        className="flex items-center gap-1 overflow-x-auto border-t border-[#E5E1E5]/80 bg-[#FAF9FB]/95 px-2 py-1.5 md:hidden"
       >
         {navLinks.map((item) => {
           const isCurrent = activeHref === item.href;
@@ -156,7 +165,7 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
               href={item.href}
               aria-current={isCurrent ? "location" : undefined}
               onClick={() => setActiveHref(item.href)}
-              className={`inline-flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-1.5 text-xs font-medium transition-colors hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] ${
+              className={`inline-flex min-h-[44px] flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium transition-colors hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] ${
                 isCurrent ? "text-[#2A222B]" : "text-[#5E5560]"
               }`}
             >

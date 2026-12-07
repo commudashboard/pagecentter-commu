@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { isPrismaTableMissingError } from "@/lib/db-errors";
 import { hasConfiguredFeaturedVideoUrl } from "@/lib/media/cloudinary-video";
 
 export interface PortalSiteSetting {
@@ -44,10 +45,22 @@ export interface PortalShowcaseItem {
   isVisible: boolean;
 }
 
+export interface PortalTeamMember {
+  id: string;
+  name: string;
+  role: string;
+  department: string | null;
+  bio: string | null;
+  imageUrl: string | null;
+  sortOrder: number;
+  isVisible: boolean;
+}
+
 export interface PortalData {
   settings: PortalSiteSetting;
   links: PortalProjectLink[];
   showcase: PortalShowcaseItem[];
+  members: PortalTeamMember[];
 }
 
 export const DEFAULT_PORTAL_SITE_SETTING: PortalSiteSetting = {
@@ -90,12 +103,30 @@ export function hasActiveFeaturedVideo(
   );
 }
 
+async function fetchVisibleTeamMembers() {
+  try {
+    return await prisma.teamMember.findMany({
+      where: { isVisible: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    });
+  } catch (error: unknown) {
+    if (isPrismaTableMissingError(error)) {
+      console.warn(
+        "TeamMember table does not exist yet (P2021). Run `npx prisma db push` to enable Team Members Directory.",
+      );
+      return [];
+    }
+    throw error;
+  }
+}
+
 /**
- * Fetches public portal settings, visible project links, and visible showcase items
- * sorted by `sortOrder`, safely falling back to defaults when `SiteSetting` is missing.
+ * Fetches public portal settings, visible project links, visible showcase items,
+ * and visible team members sorted by `sortOrder`, safely falling back to defaults
+ * when `SiteSetting` is missing or `TeamMember` has not been pushed yet.
  */
 export async function getPortalData(): Promise<PortalData> {
-  const [settingsRow, linkRows, showcaseRows] = await Promise.all([
+  const [settingsRow, linkRows, showcaseRows, memberRows] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { id: "default" } }),
     prisma.projectLink.findMany({
       where: { isVisible: true },
@@ -105,6 +136,7 @@ export async function getPortalData(): Promise<PortalData> {
       where: { isVisible: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     }),
+    fetchVisibleTeamMembers(),
   ]);
 
   const settings: PortalSiteSetting = settingsRow
@@ -158,9 +190,24 @@ export async function getPortalData(): Promise<PortalData> {
       isVisible: item.isVisible,
     }));
 
+  const members: PortalTeamMember[] = memberRows
+    .filter((member) => member.isVisible)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((member) => ({
+      id: member.id,
+      name: member.name,
+      role: member.role,
+      department: member.department,
+      bio: member.bio,
+      imageUrl: member.imageUrl,
+      sortOrder: member.sortOrder,
+      isVisible: member.isVisible,
+    }));
+
   return {
     settings,
     links,
     showcase,
+    members,
   };
 }

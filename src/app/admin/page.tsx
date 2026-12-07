@@ -6,9 +6,11 @@ import {
   type ProjectLinkDto,
   type ShowcaseItemDto,
   type SiteSettingDto,
+  type TeamMemberDto,
 } from "@/components/admin/helpers";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
+import { isPrismaTableMissingError } from "@/lib/db-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -17,13 +19,29 @@ export const metadata: Metadata = {
   description: "Backoffice dashboard for Communication_center portal",
 };
 
+async function fetchAdminTeamMembers() {
+  try {
+    return await prisma.teamMember.findMany({
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    });
+  } catch (error: unknown) {
+    if (isPrismaTableMissingError(error)) {
+      console.warn(
+        "TeamMember table does not exist yet (P2021). Run `npx prisma db push` to enable Team Members management.",
+      );
+      return [];
+    }
+    throw error;
+  }
+}
+
 export default async function AdminPage() {
   const current = await getCurrentAdmin();
   if (!current) {
     redirect("/admin/login");
   }
 
-  const [settingsRow, linksRows, showcaseRows] = await Promise.all([
+  const [settingsRow, linksRows, showcaseRows, memberRows] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { id: "default" } }),
     prisma.projectLink.findMany({
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -31,6 +49,7 @@ export default async function AdminPage() {
     prisma.showcaseItem.findMany({
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     }),
+    fetchAdminTeamMembers(),
   ]);
 
   const initialSettings: SiteSettingDto = settingsRow
@@ -84,12 +103,27 @@ export default async function AdminPage() {
     updatedAt: item.updatedAt.toISOString(),
   }));
 
+  const initialMembers: TeamMemberDto[] = memberRows.map((member) => ({
+    id: member.id,
+    name: member.name,
+    role: member.role,
+    department: member.department,
+    bio: member.bio,
+    imageUrl: member.imageUrl,
+    storageKey: member.storageKey,
+    sortOrder: member.sortOrder,
+    isVisible: member.isVisible,
+    createdAt: member.createdAt.toISOString(),
+    updatedAt: member.updatedAt.toISOString(),
+  }));
+
   return (
     <AdminDashboard
       admin={current.admin}
       initialSettings={initialSettings}
       initialLinks={initialLinks}
       initialShowcase={initialShowcase}
+      initialMembers={initialMembers}
     />
   );
 }

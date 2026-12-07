@@ -46,6 +46,8 @@ export function ConfirmDialog({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     if (cancelButtonRef.current && !cancelButtonRef.current.disabled) {
       cancelButtonRef.current.focus();
@@ -54,6 +56,7 @@ export function ConfirmDialog({
     }
 
     return () => {
+      document.body.style.overflow = previousOverflow;
       if (previouslyFocused && previouslyFocused.isConnected) {
         previouslyFocused.focus();
       }

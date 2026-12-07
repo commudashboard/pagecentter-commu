@@ -91,3 +91,19 @@ model ShowcaseItem {
 
   @@index([sortOrder])
 }
+
+model TeamMember {
+  id         String   @id @default(cuid())
+  name       String
+  role       String
+  department String?
+  bio        String?
+  imageUrl   String?
+  storageKey String?
+  sortOrder  Int      @default(0)
+  isVisible  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([sortOrder])
+}

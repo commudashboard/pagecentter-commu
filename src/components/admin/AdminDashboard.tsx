@@ -16,6 +16,7 @@ import {
   Menu,
   Radio,
   ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
 import { AdminAlertsModal } from "./AdminAlertsModal";
@@ -28,18 +29,21 @@ import {
   type ProjectLinkDto,
   type ShowcaseItemDto,
   type SiteSettingDto,
+  type TeamMemberDto,
   extractApiError,
 } from "./helpers";
 import { LinksManager } from "./LinksManager";
 import { SecurityManager } from "./SecurityManager";
 import { SettingsManager } from "./SettingsManager";
 import { ShowcaseManager } from "./ShowcaseManager";
+import { TeamMembersManager } from "./TeamMembersManager";
 
 interface AdminDashboardProps {
   admin: AdminIdentity;
   initialSettings: SiteSettingDto;
   initialLinks: ProjectLinkDto[];
   initialShowcase: ShowcaseItemDto[];
+  initialMembers?: TeamMemberDto[];
 }
 
 const DRAWER_FOCUSABLE_SELECTOR = [
@@ -56,6 +60,7 @@ export function AdminDashboard({
   initialSettings,
   initialLinks,
   initialShowcase,
+  initialMembers = [],
 }: AdminDashboardProps) {
   const router = useRouter();
   const toastIdRef = useRef(0);
@@ -67,6 +72,7 @@ export function AdminDashboard({
   const [settings, setSettings] = useState<SiteSettingDto>(initialSettings);
   const [links, setLinks] = useState<ProjectLinkDto[]>(initialLinks);
   const [showcase, setShowcase] = useState<ShowcaseItemDto[]>(initialShowcase);
+  const [members, setMembers] = useState<TeamMemberDto[]>(initialMembers);
   const [toast, setToast] = useState<AdminToast | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -212,6 +218,13 @@ export function AdminDashboard({
       icon: Images,
     },
     {
+      id: "members",
+      label: "จัดการสมาชิกทีม",
+      subtitle: "เพิ่ม แก้ไขรูปประจำตัว จัดลำดับ และควบคุมรายชื่อสมาชิกหน้าเว็บ",
+      count: members.length,
+      icon: Users,
+    },
+    {
       id: "links",
       label: "จัดการลิงก์โปรเจกต์",
       subtitle: "เพิ่ม แก้ไข และเรียงลำดับการ์ดทางลัดระบบงานภายในทีม",
@@ -234,6 +247,7 @@ export function AdminDashboard({
 
   const activeTabMeta = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];
   const visibleShowcaseCount = showcase.filter((item) => item.isVisible).length;
+  const visibleMembersCount = members.filter((member) => member.isVisible).length;
   const visibleLinksCount = links.filter((link) => link.isVisible).length;
   const isAnnouncementLive =
     settings.announcementVisible &&
@@ -243,8 +257,8 @@ export function AdminDashboard({
     settings.featuredVideoUrl.trim().length > 0;
 
   const alerts = useMemo(
-    () => buildAdminHealthAlerts({ settings, links, showcase }),
-    [settings, links, showcase],
+    () => buildAdminHealthAlerts({ settings, links, showcase, members }),
+    [settings, links, showcase, members],
   );
   const warnCount = alerts.filter((a) => a.severity === "warn").length;
   const totalAlerts = alerts.length;
@@ -493,6 +507,12 @@ export function AdminDashboard({
                   {isVideoConfigured ? "เปิดแสดง" : "ปิดอยู่"}
                 </dd>
               </div>
+              <div className="col-span-2 flex items-center justify-between rounded-xl border border-[#E5E1E5] bg-white/90 px-2.5 py-2">
+                <dt className="text-[11px] text-[#5E5560]">สมาชิกทีมแสดง</dt>
+                <dd className="font-display text-sm font-semibold text-[#2A222B] tabular-nums">
+                  {visibleMembersCount}/{members.length}
+                </dd>
+              </div>
             </dl>
           </div>
         </div>
@@ -635,6 +655,21 @@ export function AdminDashboard({
                 <ShowcaseManager
                   items={showcase}
                   onItemsChange={setShowcase}
+                  onNotify={notify}
+                  onUnauthorized={handleUnauthorized}
+                />
+              </div>
+            )}
+
+            {activeTab === "members" && (
+              <div
+                id="admin-panel-members"
+                role="tabpanel"
+                aria-labelledby="admin-tab-members"
+              >
+                <TeamMembersManager
+                  members={members}
+                  onMembersChange={setMembers}
                   onNotify={notify}
                   onUnauthorized={handleUnauthorized}
                 />

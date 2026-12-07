@@ -5,7 +5,12 @@ import {
 } from "@/lib/security/upload-constants";
 import type { AllowedIconKey } from "@/lib/security/validation";
 
-export type AdminTabId = "showcase" | "links" | "settings" | "security";
+export type AdminTabId =
+  | "showcase"
+  | "members"
+  | "links"
+  | "settings"
+  | "security";
 
 export interface AdminHealthAlert {
   id: string;
@@ -27,6 +32,20 @@ export interface ShowcaseItemDto {
   caption: string;
   category: string;
   imageUrl: string;
+  storageKey: string | null;
+  sortOrder: number;
+  isVisible: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamMemberDto {
+  id: string;
+  name: string;
+  role: string;
+  department: string | null;
+  bio: string | null;
+  imageUrl: string | null;
   storageKey: string | null;
   sortOrder: number;
   isVisible: boolean;
@@ -364,8 +383,9 @@ export function buildAdminHealthAlerts(input: {
   settings: SiteSettingDto;
   links: readonly ProjectLinkDto[];
   showcase: readonly ShowcaseItemDto[];
+  members?: readonly TeamMemberDto[];
 }): AdminHealthAlert[] {
-  const { settings, links, showcase } = input;
+  const { settings, links, showcase, members = [] } = input;
   const warnings: AdminHealthAlert[] = [];
   const infos: AdminHealthAlert[] = [];
 
@@ -380,6 +400,9 @@ export function buildAdminHealthAlerts(input: {
   const placeholderShowcase = visibleShowcase.filter(
     (item) => item.storageKey === null,
   );
+
+  const visibleMembers = members.filter((member) => member.isVisible);
+  const hiddenMembersCount = members.length - visibleMembers.length;
 
   // Warnings (items that affect portal readiness or user experience)
   if (placeholderLinks.length > 0) {
@@ -489,6 +512,20 @@ export function buildAdminHealthAlerts(input: {
         "รูปที่ซ่อนจะไม่ถูกนำมานับลำดับสลับซ้าย/ขวาบนหน้าพอร์ทัลสาธารณะ",
       actionLabel: "ดูรูปผลงาน",
       targetTab: "showcase",
+    });
+  }
+
+  if (hiddenMembersCount > 0) {
+    infos.push({
+      id: "hidden-members",
+      severity: "info",
+      title: `มีรายชื่อสมาชิกทีมที่ซ่อนอยู่ ${hiddenMembersCount} คน`,
+      description:
+        visibleMembers.length === 0
+          ? "เนื่องจากไม่มีสมาชิกที่เปิดแสดง ส่วนรายชื่อทีมบนหน้าเว็บหลักจะถูกซ่อนอัตโนมัติ"
+          : "สมาชิกที่ซ่อนจะไม่แสดงในส่วนรายชื่อทีมบนหน้าเว็บหลักจนกว่าจะเปิดแสดงผล",
+      actionLabel: "ดูรายชื่อสมาชิก",
+      targetTab: "members",
     });
   }
 

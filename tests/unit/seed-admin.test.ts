@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import { verifyPassword } from "@/lib/auth/password";
-import { seedDatabase } from "../../prisma/seed";
+import { INITIAL_TEAM_MEMBERS, seedDatabase } from "../../prisma/seed";
 
-function createFakeSeedClient(initialAdminCount: number) {
+function createFakeSeedClient(
+  initialAdminCount: number,
+  initialMemberCount = 4,
+) {
   const createdAdmins: Array<{ username: string; passwordHash: string }> = [];
+  const createdMembers: unknown[] = [];
 
   const client = {
     adminUser: {
@@ -27,6 +31,13 @@ function createFakeSeedClient(initialAdminCount: number) {
       count: vi.fn(async () => 3),
       createMany: vi.fn(async () => ({ count: 0 })),
     },
+    teamMember: {
+      count: vi.fn(async () => initialMemberCount),
+      createMany: vi.fn(async ({ data }: { data: unknown[] }) => {
+        createdMembers.push(...data);
+        return { count: data.length };
+      }),
+    },
     $disconnect: vi.fn(async () => undefined),
   };
 
@@ -34,6 +45,7 @@ function createFakeSeedClient(initialAdminCount: number) {
     client: client as unknown as PrismaClient,
     mocks: client,
     createdAdmins,
+    createdMembers,
   };
 }
 
@@ -82,5 +94,16 @@ describe("prisma/seed.ts AdminUser seeding", () => {
     await seedDatabase(client);
 
     expect(mocks.adminUser.create).not.toHaveBeenCalled();
+    expect(mocks.teamMember.createMany).not.toHaveBeenCalled();
+  });
+
+  test("idempotently seeds 4 sample TeamMember records only when TeamMember table is empty", async () => {
+    const { client, mocks, createdMembers } = createFakeSeedClient(1, 0);
+
+    await seedDatabase(client);
+
+    expect(mocks.teamMember.createMany).toHaveBeenCalledTimes(1);
+    expect(createdMembers).toHaveLength(4);
+    expect(INITIAL_TEAM_MEMBERS).toHaveLength(4);
   });
 });

@@ -123,6 +123,8 @@ describe("Typeform portal redesign contracts", () => {
       "src/components/portal/ProjectHubSection.tsx",
       "src/components/portal/FeaturedVideoSection.tsx",
       "src/components/portal/TeamShowcaseSection.tsx",
+      "src/components/portal/TeamMembersSection.tsx",
+      "src/components/portal/TeamMemberCard.tsx",
       "src/components/portal/ToolsMarqueeSection.tsx",
       "src/components/portal/ShowcaseLightbox.tsx",
       "src/components/portal/Footer.tsx",

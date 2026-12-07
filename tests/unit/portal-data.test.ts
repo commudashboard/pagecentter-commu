@@ -4,10 +4,12 @@ const {
   mockSiteSettingFindUnique,
   mockProjectLinkFindMany,
   mockShowcaseItemFindMany,
+  mockTeamMemberFindMany,
 } = vi.hoisted(() => ({
   mockSiteSettingFindUnique: vi.fn(),
   mockProjectLinkFindMany: vi.fn(),
   mockShowcaseItemFindMany: vi.fn(),
+  mockTeamMemberFindMany: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -20,6 +22,9 @@ vi.mock("@/lib/db", () => ({
     },
     showcaseItem: {
       findMany: mockShowcaseItemFindMany,
+    },
+    teamMember: {
+      findMany: mockTeamMemberFindMany,
     },
   },
 }));
@@ -35,12 +40,14 @@ describe("getPortalData", () => {
     mockSiteSettingFindUnique.mockReset();
     mockProjectLinkFindMany.mockReset();
     mockShowcaseItemFindMany.mockReset();
+    mockTeamMemberFindMany.mockReset();
   });
 
   test("returns safe default SiteSetting and empty arrays when DB tables are empty", async () => {
     mockSiteSettingFindUnique.mockResolvedValueOnce(null);
     mockProjectLinkFindMany.mockResolvedValueOnce([]);
     mockShowcaseItemFindMany.mockResolvedValueOnce([]);
+    mockTeamMemberFindMany.mockResolvedValueOnce([]);
 
     const data = await getPortalData();
 
@@ -56,6 +63,7 @@ describe("getPortalData", () => {
     expect(data.settings.featuredVideoLoop).toBe(true);
     expect(data.links).toEqual([]);
     expect(data.showcase).toEqual([]);
+    expect(data.members).toEqual([]);
 
     expect(mockSiteSettingFindUnique).toHaveBeenCalledWith({
       where: { id: "default" },
@@ -65,6 +73,10 @@ describe("getPortalData", () => {
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     });
     expect(mockShowcaseItemFindMany).toHaveBeenCalledWith({
+      where: { isVisible: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    });
+    expect(mockTeamMemberFindMany).toHaveBeenCalledWith({
       where: { isVisible: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     });
@@ -178,6 +190,48 @@ describe("getPortalData", () => {
       },
     ]);
 
+    mockTeamMemberFindMany.mockResolvedValueOnce([
+      {
+        id: "mem-2",
+        name: "ณัฐิดา พรหมพิทักษ์",
+        role: "ผู้เชี่ยวชาญระบบห้องประชุม",
+        department: "Infrastructure",
+        bio: "ดูแลห้องประชุม",
+        imageUrl: null,
+        storageKey: null,
+        sortOrder: 2,
+        isVisible: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: "mem-hidden",
+        name: "สมาชิกที่ซ่อน",
+        role: "ทดสอบ",
+        department: null,
+        bio: null,
+        imageUrl: null,
+        storageKey: null,
+        sortOrder: 0,
+        isVisible: false,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: "mem-1",
+        name: "สมชาย วัฒนากูล",
+        role: "หัวหน้าทีม",
+        department: "Command Operations",
+        bio: "ดูแลทีมสื่อสาร",
+        imageUrl: "/api/uploads/550e8400-e29b-41d4-a716-446655440001.png",
+        storageKey: "550e8400-e29b-41d4-a716-446655440001.png",
+        sortOrder: 1,
+        isVisible: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
     const data = await getPortalData();
 
     expect(data.settings.heroHeadline).toBe("หัวข้อทดสอบ");
@@ -198,6 +252,35 @@ describe("getPortalData", () => {
     expect(data.showcase.map((item) => item.id)).toEqual(["show-1", "show-2"]);
     expect(data.showcase.every((item) => item.isVisible)).toBe(true);
     expect(data.showcase.map((item) => item.sortOrder)).toEqual([1, 2]);
+
+    expect(data.members.map((member) => member.id)).toEqual(["mem-1", "mem-2"]);
+    expect(data.members.every((member) => member.isVisible)).toBe(true);
+    expect(data.members.map((member) => member.sortOrder)).toEqual([1, 2]);
+  });
+
+  test("falls back to empty members list when TeamMember table does not exist yet (P2021) but rethrows other errors", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    mockSiteSettingFindUnique.mockResolvedValueOnce(null);
+    mockProjectLinkFindMany.mockResolvedValueOnce([]);
+    mockShowcaseItemFindMany.mockResolvedValueOnce([]);
+    mockTeamMemberFindMany.mockRejectedValueOnce(
+      Object.assign(new Error("The table public.TeamMember does not exist"), {
+        code: "P2021",
+      }),
+    );
+
+    const data = await getPortalData();
+    expect(data.members).toEqual([]);
+    expect(warnSpy).toHaveBeenCalled();
+
+    mockSiteSettingFindUnique.mockResolvedValueOnce(null);
+    mockProjectLinkFindMany.mockResolvedValueOnce([]);
+    mockShowcaseItemFindMany.mockResolvedValueOnce([]);
+    mockTeamMemberFindMany.mockRejectedValueOnce(new Error("Connection refused"));
+
+    await expect(getPortalData()).rejects.toThrow("Connection refused");
+    warnSpy.mockRestore();
   });
 
   test("hasActiveFeaturedVideo returns true only when enabled and URL passes allowlist", () => {

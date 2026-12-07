@@ -210,6 +210,7 @@ describe("Admin & Login Typeform Light redesign", () => {
       "utf8",
     );
     expect(confirmSource).toContain("pointerDownOnBackdropRef");
+    expect(confirmSource).toContain("document.body.style.overflow");
   });
 
   test("AdminDashboard renders edge-to-edge full-width shell (no max-w-6xl), 264px left sidebar, and prominent centered System Alerts button", () => {
@@ -263,9 +264,17 @@ describe("Admin & Login Typeform Light redesign", () => {
     expect(warnHtml).toContain("xl:hidden");
     expect(warnHtml).toContain('role="tablist"');
     expect(warnHtml).toContain("จัดการรูปผลงานทีม");
+    expect(warnHtml).toContain("จัดการสมาชิกทีม");
     expect(warnHtml).toContain("จัดการลิงก์โปรเจกต์");
     expect(warnHtml).toContain("แก้ไขข้อความหน้าเว็บ");
     expect(warnHtml).toContain("ความปลอดภัยบัญชี");
+    // Ensure "จัดการสมาชิกทีม" sits immediately after "จัดการรูปผลงานทีม" and before "จัดการลิงก์โปรเจกต์"
+    expect(warnHtml.indexOf("จัดการรูปผลงานทีม")).toBeLessThan(
+      warnHtml.indexOf("จัดการสมาชิกทีม"),
+    );
+    expect(warnHtml.indexOf("จัดการสมาชิกทีม")).toBeLessThan(
+      warnHtml.indexOf("จัดการลิงก์โปรเจกต์"),
+    );
     expect(warnHtml).toContain('aria-haspopup="dialog"');
     expect(warnHtml).toContain("แจ้งเตือนระบบ:");
     expect(warnHtml).toContain("ตรวจสอบ");
