@@ -178,6 +178,7 @@ describe("ShowcaseLightbox", () => {
 
     expect(html).not.toContain("opacity:0");
     expect(html).not.toContain("รายการที่ถูกซ่อน");
+    expect(html).not.toContain("/maps/thailand.webp");
     expect(html).toContain('data-portal-entry="gallery"');
     expect(html).toContain('data-portal-entry="heading"');
 

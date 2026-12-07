@@ -306,11 +306,6 @@ a[aria-current]:not([aria-current="false"]) [data-nav-label]::after {
   transition: none;
 }
 
-/* [UI-003] Globe-to-Thailand 3:2 scroll zoom frame */
-.thailand-zoom-frame {
-  aspect-ratio: 3 / 2;
-}
-
 /* [UI-004] PTT Global Presence pin pulse and 8px/160ms side slide-out detail card (GPU-only) */
 @keyframes globe-pin-pulse {
   0% {
@@ -371,14 +366,6 @@ a[aria-current]:not([aria-current="false"]) [data-nav-label]::after {
     opacity: 1 !important;
     transition: none !important;
     animation: none !important;
-  }
-
-  [data-thailand-zoom-stage] {
-    display: none !important;
-  }
-
-  [data-thailand-zoom-rest] {
-    opacity: 1 !important;
   }
 
   .tf-marquee-track-upper,

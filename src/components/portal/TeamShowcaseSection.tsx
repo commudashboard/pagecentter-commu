@@ -21,7 +21,6 @@ import {
   ShowcaseLightbox,
   type ShowcaseLightboxItem,
 } from "./ShowcaseLightbox";
-import { ThailandZoomScene } from "./ThailandZoomScene";
 
 export const SHOWCASE_HOVER_PILL_LABEL = "คลิกเพื่อดูรูปภาพ";
 
@@ -346,130 +345,105 @@ export function TeamShowcaseSection({
       className="relative scroll-mt-24 overflow-x-clip bg-[#FAF9FB] px-4 py-16 sm:px-8 sm:py-24 lg:px-12 xl:px-16"
     >
       <div className="mx-auto w-full max-w-[1440px]">
+        <PortalHeadingReveal className="mb-14 text-center sm:mb-20">
+          <p className="mb-3 font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
+            TEAM SHOWCASE
+          </p>
+          <h2 className="font-display text-3xl font-semibold leading-[1.28] text-[#2A222B] sm:text-4xl lg:text-[2.65rem]">
+            {title}
+          </h2>
+          {subtitle.trim().length > 0 && (
+            <p className="mx-auto mt-3.5 max-w-2xl text-sm leading-[1.65] text-[#5E5560] sm:text-base">
+              {subtitle}
+            </p>
+          )}
+        </PortalHeadingReveal>
+
         {visibleItems.length === 0 ? (
-          <>
-            <PortalHeadingReveal className="mb-14 text-center sm:mb-20">
-              <p className="mb-3 font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
-                TEAM SHOWCASE
-              </p>
-              <h2 className="font-display text-3xl font-semibold leading-[1.28] text-[#2A222B] sm:text-4xl lg:text-[2.65rem]">
-                {title}
-              </h2>
-              {subtitle.trim().length > 0 && (
-                <p className="mx-auto mt-3.5 max-w-2xl text-sm leading-[1.65] text-[#5E5560] sm:text-base">
-                  {subtitle}
-                </p>
-              )}
-            </PortalHeadingReveal>
-
-            <div className="mx-auto max-w-2xl rounded-[28px] border border-dashed border-[#D5CED7] bg-white p-10 text-center">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F7EDFC] text-[#8A45A3]">
-                <Images className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <h3 className="text-lg font-semibold text-[#2A222B]">
-                ยังไม่มีภาพผลงานทีมที่เผยแพร่ในขณะนี้
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#5E5560]">
-                ผู้ดูแลระบบสามารถอัปโหลดและจัดลำดับภาพผลงานของทีมได้จากหน้า Admin
-              </p>
-              <Link
-                href="/admin"
-                className="tf-btn-primary group mt-6 inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
-              >
-                <span>อัปโหลดภาพผลงานใน Admin</span>
-                <span data-portal-entry="link-arrow" className="inline-flex">
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </Link>
+          <div className="mx-auto max-w-2xl rounded-[28px] border border-dashed border-[#D5CED7] bg-white p-10 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F7EDFC] text-[#8A45A3]">
+              <Images className="h-6 w-6" aria-hidden="true" />
             </div>
-          </>
+            <h3 className="text-lg font-semibold text-[#2A222B]">
+              ยังไม่มีภาพผลงานทีมที่เผยแพร่ในขณะนี้
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#5E5560]">
+              ผู้ดูแลระบบสามารถอัปโหลดและจัดลำดับภาพผลงานของทีมได้จากหน้า Admin
+            </p>
+            <Link
+              href="/admin"
+              className="tf-btn-primary group mt-6 inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
+            >
+              <span>อัปโหลดภาพผลงานใน Admin</span>
+              <span data-portal-entry="link-arrow" className="inline-flex">
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </Link>
+          </div>
         ) : (
-          <>
-            {/* [UI-003] Section heading paired with Globe-to-Thailand 3:2 scroll zoom scene */}
-            <div className="mb-4 grid grid-cols-1 items-center gap-5 md:mb-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-8 lg:mb-8 lg:grid-cols-[minmax(0,36%)_minmax(0,1fr)] lg:gap-12">
-              <PortalHeadingReveal className="text-left">
-                <p className="mb-3 font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
-                  TEAM SHOWCASE
-                </p>
-                <h2 className="font-display text-3xl font-semibold leading-[1.28] text-[#2A222B] sm:text-4xl lg:text-[2.65rem]">
-                  {title}
-                </h2>
-                {subtitle.trim().length > 0 && (
-                  <p className="mt-3.5 max-w-xl text-sm leading-[1.65] text-[#5E5560] sm:text-base">
-                    {subtitle}
-                  </p>
-                )}
-              </PortalHeadingReveal>
+          <div className="space-y-16 sm:space-y-24">
+            {visibleItems.map((item, visibleIndex) => {
+              const imageDirection = getShowcaseSlideDirection(visibleIndex);
+              const imageFirstOnDesktop = imageDirection === "left";
+              const safeImageSrc = resolveSafeImageSrc(item.imageUrl);
 
-              <div className="w-full md:justify-self-end lg:max-w-[570px]">
-                <ThailandZoomScene />
-              </div>
-            </div>
+              return (
+                <article
+                  key={item.id}
+                  className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-16"
+                >
+                  {/* Typeform 50/50 Framed Media Column — only inner image layer slides */}
+                  <ShowcaseMediaCard
+                    item={item}
+                    visibleIndex={visibleIndex}
+                    slotInRow={0}
+                    safeImageSrc={safeImageSrc}
+                    imageFirstOnDesktop={imageFirstOnDesktop}
+                    prefersReducedMotion={prefersReducedMotion}
+                    isLightboxOpen={activeIndex !== null}
+                    onOpen={({ origin, photoReady }) => {
+                      setOpenOrigin(origin);
+                      setPhotoReadyAtOpen(photoReady);
+                      setActiveIndex(visibleIndex);
+                    }}
+                  />
 
-            <div className="space-y-16 sm:space-y-24">
-              {visibleItems.map((item, visibleIndex) => {
-                const imageDirection = getShowcaseSlideDirection(visibleIndex);
-                const imageFirstOnDesktop = imageDirection === "left";
-                const safeImageSrc = resolveSafeImageSrc(item.imageUrl);
-
-                return (
-                  <article
-                    key={item.id}
-                    className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-16"
+                  {/* Typeform 50/50 Editorial Copy Column — stationary per [UI-001] */}
+                  <div
+                    className={`space-y-4 lg:col-span-6 ${
+                      imageFirstOnDesktop ? "lg:order-2" : "lg:order-1"
+                    }`}
                   >
-                    {/* Typeform 50/50 Framed Media Column — only inner image layer slides */}
-                    <ShowcaseMediaCard
-                      item={item}
-                      visibleIndex={visibleIndex}
-                      slotInRow={0}
-                      safeImageSrc={safeImageSrc}
-                      imageFirstOnDesktop={imageFirstOnDesktop}
-                      prefersReducedMotion={prefersReducedMotion}
-                      isLightboxOpen={activeIndex !== null}
-                      onOpen={({ origin, photoReady }) => {
-                        setOpenOrigin(origin);
-                        setPhotoReadyAtOpen(photoReady);
-                        setActiveIndex(visibleIndex);
-                      }}
-                    />
-
-                    {/* Typeform 50/50 Editorial Copy Column — stationary per [UI-001] */}
-                    <div
-                      className={`space-y-4 lg:col-span-6 ${
-                        imageFirstOnDesktop ? "lg:order-2" : "lg:order-1"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
-                          {item.category}
-                        </span>
-                        <span aria-hidden="true" className="text-[#D5CED7]">
-                          ·
-                        </span>
-                        <span className="text-xs font-medium text-[#5E5560] tabular-nums">
-                          ลำดับที่ {visibleIndex + 1}
-                        </span>
-                      </div>
-
-                      <h3 className="text-2xl font-medium leading-[1.35] text-[#2A222B] sm:text-3xl lg:text-[2rem]">
-                        {item.title}
-                      </h3>
-
-                      {item.caption.trim().length > 0 && (
-                        <p className="text-base leading-[1.7] text-[#5E5560]">
-                          {item.caption}
-                        </p>
-                      )}
-
-                      <div className="pt-2">
-                        <div className="h-[2px] w-14 rounded-full bg-[#E5D4EC]" />
-                      </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="font-display text-xs font-semibold tracking-[0.08em] text-[#8A45A3] uppercase">
+                        {item.category}
+                      </span>
+                      <span aria-hidden="true" className="text-[#D5CED7]">
+                        ·
+                      </span>
+                      <span className="text-xs font-medium text-[#5E5560] tabular-nums">
+                        ลำดับที่ {visibleIndex + 1}
+                      </span>
                     </div>
-                  </article>
-                );
-              })}
-            </div>
-          </>
+
+                    <h3 className="text-2xl font-medium leading-[1.35] text-[#2A222B] sm:text-3xl lg:text-[2rem]">
+                      {item.title}
+                    </h3>
+
+                    {item.caption.trim().length > 0 && (
+                      <p className="text-base leading-[1.7] text-[#5E5560]">
+                        {item.caption}
+                      </p>
+                    )}
+
+                    <div className="pt-2">
+                      <div className="h-[2px] w-14 rounded-full bg-[#E5D4EC]" />
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         )}
       </div>
 
