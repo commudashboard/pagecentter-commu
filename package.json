@@ -12,7 +12,8 @@
     "test": "vitest run",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "admin:reset": "tsx prisma/reset-admin.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
