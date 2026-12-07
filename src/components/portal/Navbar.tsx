@@ -20,6 +20,7 @@ export const NAVBAR_COLLAPSE_SCROLL_Y = 24;
 
 export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [activeHref, setActiveHref] = useState<string>("#top");
 
   const navLinks = showVideoNav
     ? [
@@ -32,16 +33,41 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
     : BASE_NAV_LINKS;
 
   useEffect(() => {
+    const sectionHrefs = showVideoNav
+      ? ["#top", "#projects", "#video", "#showcase", "#tools"]
+      : ["#top", "#projects", "#showcase", "#tools"];
+
     const syncScrollState = () => {
       setIsScrolled(window.scrollY > NAVBAR_COLLAPSE_SCROLL_Y);
+
+      const threshold = 132;
+      let current = "#top";
+      for (const href of sectionHrefs) {
+        const el = document.getElementById(href.slice(1));
+        if (!el) {
+          continue;
+        }
+        if (el.getBoundingClientRect().top <= threshold) {
+          current = href;
+        }
+      }
+      setActiveHref(current);
+    };
+
+    const syncHashState = () => {
+      if (sectionHrefs.includes(window.location.hash)) {
+        setActiveHref(window.location.hash);
+      }
     };
 
     syncScrollState();
     window.addEventListener("scroll", syncScrollState, { passive: true });
+    window.addEventListener("hashchange", syncHashState);
     return () => {
       window.removeEventListener("scroll", syncScrollState);
+      window.removeEventListener("hashchange", syncHashState);
     };
-  }, []);
+  }, [showVideoNav]);
 
   return (
     <header
@@ -59,7 +85,7 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
           aria-label={siteTitle}
           className="group inline-flex min-h-[44px] min-w-0 items-center rounded-xl py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] md:justify-self-start"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2A222B] text-white transition-transform duration-200 group-hover:scale-105">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2A222B] text-white transition-transform duration-200 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105 motion-reduce:transition-none">
             <Radio className="h-[18px] w-[18px]" aria-hidden="true" />
           </span>
 
@@ -87,22 +113,29 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
           aria-label="เมนูหลักพอร์ทัล"
           className="hidden items-center gap-1 md:flex md:justify-self-center"
         >
-          {navLinks.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium text-[#5E5560] transition-colors hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
-            >
-              {item.label}
-            </a>
-          ))}
+          {navLinks.map((item) => {
+            const isCurrent = activeHref === item.href;
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                aria-current={isCurrent ? "location" : undefined}
+                onClick={() => setActiveHref(item.href)}
+                className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium transition-colors hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] ${
+                  isCurrent ? "text-[#2A222B]" : "text-[#5E5560]"
+                }`}
+              >
+                <span data-nav-label="">{item.label}</span>
+              </a>
+            );
+          })}
         </nav>
 
         {/* Typeform-style Dark Pill Admin Action */}
         <div className="flex shrink-0 items-center gap-2 md:justify-self-end">
           <Link
             href="/admin"
-            className="tf-btn-primary inline-flex min-h-[40px] items-center gap-1.5 px-3.5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] sm:gap-2 sm:px-5 sm:text-sm"
+            className="tf-btn-primary inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] sm:gap-2 sm:px-5 sm:text-sm"
           >
             <ShieldCheck className="h-4 w-4 text-[#DFC4EB]" aria-hidden="true" />
             <span>Admin</span>
@@ -115,15 +148,22 @@ export function Navbar({ siteTitle, showVideoNav = false }: NavbarProps) {
         aria-label="เมนูนำทางด่วน"
         className="flex items-center justify-center gap-1 border-t border-[#E5E1E5]/80 bg-[#FAF9FB]/95 px-2 py-1.5 md:hidden"
       >
-        {navLinks.map((item) => (
-          <a
-            key={item.href}
-            href={item.href}
-            className="inline-flex min-h-[40px] flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-1.5 text-xs font-medium text-[#5E5560] transition-colors hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3]"
-          >
-            {item.label}
-          </a>
-        ))}
+        {navLinks.map((item) => {
+          const isCurrent = activeHref === item.href;
+          return (
+            <a
+              key={item.href}
+              href={item.href}
+              aria-current={isCurrent ? "location" : undefined}
+              onClick={() => setActiveHref(item.href)}
+              className={`inline-flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-1.5 text-xs font-medium transition-colors hover:bg-[#EFEBF0] hover:text-[#2A222B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A45A3] ${
+                isCurrent ? "text-[#2A222B]" : "text-[#5E5560]"
+              }`}
+            >
+              <span data-nav-label="">{item.label}</span>
+            </a>
+          );
+        })}
       </nav>
     </header>
   );

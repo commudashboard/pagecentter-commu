@@ -1,6 +1,12 @@
 import type { Variants } from "framer-motion";
 
 export type SlideDirection = "left" | "right";
+export type PortalMotionViewportTier = "desktop" | "tablet" | "mobile";
+
+export interface GalleryEntry {
+  visibleIndex: number;
+  slotInRow: number;
+}
 
 export const PORTAL_VIEWPORT = {
   once: true,
@@ -8,6 +14,175 @@ export const PORTAL_VIEWPORT = {
 } as const;
 
 const PORTAL_EASE = [0.22, 1, 0.36, 1] as const;
+
+export const PORTAL_MOTION_SPECS = {
+  desktop: {
+    headingOffsetY: 14,
+    heroDecorDuration: 0.4,
+    headingDuration: 0.36,
+    galleryDistanceX: 32,
+    galleryDuration: 0.52,
+    galleryStagger: 0.045,
+  },
+  tablet: {
+    headingOffsetY: 10,
+    heroDecorDuration: 0.4,
+    headingDuration: 0.32,
+    galleryDistanceX: 20,
+    galleryDuration: 0.44,
+    galleryStagger: 0.03,
+  },
+  mobile: {
+    headingOffsetY: 8,
+    heroDecorDuration: 0.4,
+    headingDuration: 0.26,
+    galleryDistanceX: 12,
+    galleryDuration: 0.34,
+    galleryStagger: 0,
+  },
+} as const;
+
+export function resolvePortalMotionTier(
+  viewportWidth?: number,
+): PortalMotionViewportTier {
+  if (typeof viewportWidth === "number") {
+    if (viewportWidth >= 1024) {
+      return "desktop";
+    }
+    if (viewportWidth >= 768) {
+      return "tablet";
+    }
+    return "mobile";
+  }
+
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return "desktop";
+  }
+
+  if (window.matchMedia("(min-width: 1024px)").matches) {
+    return "desktop";
+  }
+  if (window.matchMedia("(min-width: 768px)").matches) {
+    return "tablet";
+  }
+  return "mobile";
+}
+
+export function isReducedMotionPreferred(): boolean {
+  if (typeof window === "undefined") {
+    return true;
+  }
+  return (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+export function resolveHeroDecorEntryTarget(
+  tier: PortalMotionViewportTier,
+  reducedMotion: boolean,
+) {
+  if (reducedMotion) {
+    return {
+      y: 0,
+      opacity: 1,
+      transition: { duration: 0 },
+    };
+  }
+
+  const spec = PORTAL_MOTION_SPECS[tier];
+  return {
+    y: [spec.headingOffsetY, 0],
+    opacity: [0.86, 1],
+    transition: {
+      duration: spec.heroDecorDuration,
+      ease: PORTAL_EASE,
+    },
+  };
+}
+
+export function resolveHeadingEntryTarget(
+  tier: PortalMotionViewportTier,
+  reducedMotion: boolean,
+) {
+  if (reducedMotion) {
+    return {
+      y: 0,
+      transition: { duration: 0 },
+    };
+  }
+
+  const spec = PORTAL_MOTION_SPECS[tier];
+  return {
+    y: [spec.headingOffsetY, 0],
+    transition: {
+      duration: spec.headingDuration,
+      ease: PORTAL_EASE,
+    },
+  };
+}
+
+export function resolveGallerySlideTarget(
+  entry: GalleryEntry,
+  tier: PortalMotionViewportTier,
+  reducedMotion: boolean,
+) {
+  if (reducedMotion) {
+    return {
+      x: 0,
+      opacity: 1,
+      transition: { duration: 0 },
+    };
+  }
+
+  const spec = PORTAL_MOTION_SPECS[tier];
+  const direction = getShowcaseSlideDirection(entry.visibleIndex) === "left" ? -1 : 1;
+  const clampedSlot = Math.min(Math.max(Math.trunc(entry.slotInRow), 0), 2);
+
+  return {
+    x: [direction * spec.galleryDistanceX, 0],
+    opacity: [0.86, 1],
+    transition: {
+      duration: spec.galleryDuration,
+      delay: clampedSlot * spec.galleryStagger,
+      ease: PORTAL_EASE,
+    },
+  };
+}
+
+/**
+ * [UI-001] One-time decorative Hero spotlight rise (GPU-only `y` + `opacity`).
+ */
+export const heroDecorEntry: Variants = {
+  enter: () =>
+    resolveHeroDecorEntryTarget(
+      resolvePortalMotionTier(),
+      isReducedMotionPreferred(),
+    ),
+};
+
+/**
+ * [UI-001] One-time full-opacity section heading rise (GPU-only `y`, never dims opacity).
+ */
+export const portalHeadingEntry: Variants = {
+  enter: () =>
+    resolveHeadingEntryTarget(
+      resolvePortalMotionTier(),
+      isReducedMotionPreferred(),
+    ),
+};
+
+/**
+ * [UI-001] Alternating in-frame gallery image slide (GPU-only `x` + `opacity`).
+ */
+export const gallerySlide: Variants = {
+  enter: (entry: GalleryEntry = { visibleIndex: 0, slotInRow: 0 }) =>
+    resolveGallerySlideTarget(
+      entry,
+      resolvePortalMotionTier(),
+      isReducedMotionPreferred(),
+    ),
+};
 
 export interface PopUpVariantOptions {
   delay?: number;

@@ -1,13 +1,18 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import {
   LOWER_ROW_LOGOS,
   TOOLS_MARQUEE_COPY,
   UPPER_ROW_LOGOS,
 } from "@/config/marquee-logos";
+import { HeroSection } from "@/components/portal/HeroSection";
 import { NAVBAR_COLLAPSE_SCROLL_Y } from "@/components/portal/Navbar";
+import { ProjectHubSection } from "@/components/portal/ProjectHubSection";
 import { buildSeamlessHalfTrack } from "@/components/portal/ToolsMarqueeSection";
+import { DEFAULT_PORTAL_SITE_SETTING } from "@/lib/portal-data";
 import { safeUrlSchema } from "@/lib/security/validation";
 
 describe("Typeform portal redesign contracts", () => {
@@ -136,5 +141,74 @@ describe("Typeform portal redesign contracts", () => {
         "font-semibold",
       );
     }
+  });
+
+  test("[UI-001] Hero renders copy and buttons at resting frame-1 state, ProjectHub keeps hit targets stationary, and CSS enforces fine-pointer arrows + reduced motion", () => {
+    const sampleLinks = [
+      {
+        id: "link-1",
+        title: "ตาราง OT",
+        description: "จัดการตารางเวรและ OT",
+        url: "https://example.com/ot",
+        iconKey: "CalendarClock",
+        badgeText: "พร้อมใช้งาน",
+        openInNewTab: true,
+        sortOrder: 1,
+        isVisible: true,
+      },
+    ];
+
+    const heroHtml = renderToStaticMarkup(
+      createElement(HeroSection, {
+        settings: DEFAULT_PORTAL_SITE_SETTING,
+        links: sampleLinks,
+        linkCount: 1,
+        showcaseCount: 2,
+        toolCount: 8,
+      }),
+    );
+
+    // First-frame HTML must keep headline, CTA, and quick-access links immediately visible (no hidden opacity:0)
+    expect(heroHtml).not.toContain("opacity:0");
+    expect(heroHtml).toContain('data-portal-entry="hero-decor"');
+    expect(heroHtml).toContain('data-portal-entry="link-arrow"');
+    expect(heroHtml).toContain("เข้าสู่ศูนย์รวมระบบงาน");
+
+    const projectHubHtml = renderToStaticMarkup(
+      createElement(ProjectHubSection, {
+        title: "ศูนย์รวมระบบงาน",
+        subtitle: "เข้าถึงทุกระบบงานของทีมได้อย่างรวดเร็ว",
+        links: sampleLinks,
+      }),
+    );
+
+    expect(projectHubHtml).not.toContain("opacity:0");
+    expect(projectHubHtml).toContain('data-portal-entry="heading"');
+    expect(projectHubHtml).toContain('data-portal-entry="link-arrow"');
+    expect(projectHubHtml).toContain("ตาราง OT");
+
+    const projectHubSource = readFileSync(
+      path.join(
+        process.cwd(),
+        "src",
+        "components",
+        "portal",
+        "ProjectHubSection.tsx",
+      ),
+      "utf8",
+    );
+    expect(projectHubSource).not.toContain("hover:-translate-y-1");
+    expect(projectHubSource).not.toContain('initial="hidden"');
+    expect(projectHubSource).not.toContain("text-[#8A7F8D]");
+
+    const cssSource = readFileSync(
+      path.join(process.cwd(), "src", "app", "globals.css"),
+      "utf8",
+    );
+    expect(cssSource).toContain("[data-portal-entry]");
+    expect(cssSource).toContain("prefers-reduced-motion: reduce");
+    expect(cssSource).toContain("(hover: hover) and (pointer: fine)");
+    expect(cssSource).toContain("140ms");
+    expect(cssSource).toContain("translateX(2px)");
   });
 });

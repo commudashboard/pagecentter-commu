@@ -4,9 +4,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import {
+  computeLightboxOpenOrigin,
   ShowcaseLightbox,
   type ShowcaseLightboxItem,
 } from "@/components/portal/ShowcaseLightbox";
+import { Navbar } from "@/components/portal/Navbar";
 import {
   SHOWCASE_HOVER_PILL_LABEL,
   shouldActivatePillOnFocus,
@@ -145,5 +147,138 @@ describe("ShowcaseLightbox", () => {
         suppressNextFocus: false,
       }),
     ).toBe(false);
+  });
+
+  test("[UI-001] TeamShowcaseSection slides only the inner image layer, filters hidden items, and ShowcaseLightbox enforces pointer-down backdrop guard", () => {
+    const html = renderToStaticMarkup(
+      createElement(TeamShowcaseSection, {
+        title: "ผลงานของทีม",
+        subtitle: "ภาพรวมภารกิจ",
+        items: [
+          sampleItem,
+          {
+            ...sampleItem,
+            id: "show-hidden",
+            title: "รายการที่ถูกซ่อน",
+            imageUrl: "/placeholders/showcase-2.svg",
+            sortOrder: 2,
+            isVisible: false,
+          },
+          {
+            ...sampleItem,
+            id: "show-3",
+            title: "ความพร้อมระบบห้องประชุม",
+            imageUrl: "/placeholders/showcase-3.svg",
+            sortOrder: 3,
+            isVisible: true,
+          },
+        ],
+      }),
+    );
+
+    expect(html).not.toContain("opacity:0");
+    expect(html).not.toContain("รายการที่ถูกซ่อน");
+    expect(html).toContain('data-portal-entry="gallery"');
+    expect(html).toContain('data-portal-entry="heading"');
+
+    const renderedButtons = html.match(/<button[\s\S]*?<\/button>/g) ?? [];
+    expect(renderedButtons.length).toBe(2);
+    for (const block of renderedButtons) {
+      expect(block).not.toContain("<div");
+    }
+
+    const showcaseSource = readFileSync(
+      path.join(
+        process.cwd(),
+        "src",
+        "components",
+        "portal",
+        "TeamShowcaseSection.tsx",
+      ),
+      "utf8",
+    );
+    expect(showcaseSource).toContain("gallerySlide");
+    expect(showcaseSource).toContain("useAnimationControls");
+    expect(showcaseSource).toContain("initial={false}");
+    expect(showcaseSource).toContain("naturalWidth > 0");
+    expect(showcaseSource).not.toContain('initial="hidden"\n      whileInView="visible"');
+
+    const lightboxSource = readFileSync(
+      path.join(
+        process.cwd(),
+        "src",
+        "components",
+        "portal",
+        "ShowcaseLightbox.tsx",
+      ),
+      "utf8",
+    );
+    expect(lightboxSource).toContain("onPointerDown");
+    expect(lightboxSource).toContain("pointerDownOnBackdropRef");
+  });
+
+  test("[UI-002] computes clamped Lightbox open origin, applies data-lightbox-photo + data-press-icon, and adds fine-pointer Navbar underline", () => {
+    expect(
+      computeLightboxOpenOrigin(
+        { left: 0, top: 0, width: 10, height: 10 },
+        { width: 1440, height: 900 },
+      ),
+    ).toBe("15% 15%");
+    expect(
+      computeLightboxOpenOrigin(
+        { left: 1400, top: 880, width: 40, height: 20 },
+        { width: 1440, height: 900 },
+      ),
+    ).toBe("85% 85%");
+    expect(
+      computeLightboxOpenOrigin(
+        { left: 520, top: 350, width: 400, height: 200 },
+        { width: 1440, height: 900 },
+      ),
+    ).toBe("50% 50%");
+
+    const lightboxReadyHtml = renderToStaticMarkup(
+      createElement(ShowcaseLightbox, {
+        item: sampleItem,
+        openOrigin: "24% 38%",
+        photoReadyAtOpen: true,
+        onClose: vi.fn(),
+      }),
+    );
+    expect(lightboxReadyHtml).toContain('data-lightbox-photo="ready"');
+    expect(lightboxReadyHtml).toContain("transform-origin:24% 38%");
+    expect(lightboxReadyHtml).toContain("data-press-icon");
+    // Panel, caption, and close button start at resting position (no opacity:0 hide)
+    expect(lightboxReadyHtml).not.toContain("opacity:0");
+
+    const lightboxStaticHtml = renderToStaticMarkup(
+      createElement(ShowcaseLightbox, {
+        item: sampleItem,
+        openOrigin: "24% 38%",
+        photoReadyAtOpen: false,
+        onClose: vi.fn(),
+      }),
+    );
+    expect(lightboxStaticHtml).toContain('data-lightbox-photo="static"');
+
+    const navbarHtml = renderToStaticMarkup(
+      createElement(Navbar, {
+        siteTitle: "Communication_center",
+        showVideoNav: false,
+      }),
+    );
+    expect(navbarHtml).toContain("data-nav-label");
+    expect(navbarHtml).toContain("min-h-[44px]");
+
+    const globalsCss = readFileSync(
+      path.join(process.cwd(), "src", "app", "globals.css"),
+      "utf8",
+    );
+    expect(globalsCss).toContain("@keyframes cc-photo-open");
+    expect(globalsCss).toContain("[data-lightbox-photo]");
+    expect(globalsCss).toContain("[data-press-icon]");
+    expect(globalsCss).toContain("scale(0.94)");
+    expect(globalsCss).toContain("[data-nav-label]::after");
+    expect(globalsCss).toContain("160ms");
   });
 });
